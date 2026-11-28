@@ -26,7 +26,7 @@ public class Especialidad {
     @Size(max = 255)
     private String descripcion;
 
-    @Column(columnDefinition = "TINYINT(1) DEFAULT 1")
+    @Column(nullable = false)
     @NotNull
     private Boolean estado = true;
 

@@ -44,7 +44,7 @@ public class Medico {
     @NotNull
     private Especialidad especialidad;
 
-    @Column(columnDefinition = "TINYINT(1) DEFAULT 1")
+    @Column(nullable = false)
     @NotNull
     private Boolean estado = true;
 }

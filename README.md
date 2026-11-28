@@ -6,9 +6,10 @@ Proyecto integrado de Spring Boot + Angular, preparado a partir del ZIP, SQL y d
 
 | Carpeta / archivo | Contenido |
 |---|---|
-| `backend/` | Spring Boot 3.3.5, Java 21, JPA, MySQL, Spring Security y JWT |
+| `backend/` | Spring Boot 3.3.5, Java 21, JPA, PostgreSQL, Spring Security y JWT |
 | `frontend/` | Angular 21 standalone, Bootstrap 5.3.8, SCSS, modelos, servicios y componentes |
-| `database/clinica_san_gabriel.sql` | Siete tablas y datos ficticios de demostración, incluidos usuarios con contraseñas BCrypt |
+| `database/clinica_san_gabriel.sql` | Esquema MySQL original de clase y datos ficticios |
+| `database/clinica_san_gabriel_postgres.sql` | Esquema PostgreSQL para Supabase y datos ficticios de demostración |
 | `database/esquema_original_recibido.sql` | SQL adjunto conservado sin cambios; no contiene datos ni tablas de seguridad |
 | `docs/ARQUITECTURA_Y_CONTRATOS.md` | Endpoints, JSON, roles y diferencias respecto del código recibido |
 | `docs/PLAN_EQUIPO.md` | Responsables, archivos, ramas, orden y fases para los cuatro integrantes |
@@ -17,13 +18,13 @@ Proyecto integrado de Spring Boot + Angular, preparado a partir del ZIP, SQL y d
 | `docs/ARCHIVOS.md` | Inventario de archivos del código |
 | `docs/CODIGO_COMPLETO.md` | Código agrupado por ruta, para consultar y copiar bloques completos |
 
-El informe académico actualizado y las capturas de su MySQL todavía deben prepararlos ustedes. Los documentos de esta carpeta son instrucciones técnicas y un plan de trabajo.
+El informe académico actualizado y las capturas de la base todavía deben prepararlos ustedes. Para despliegue en la nube, sigue [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 ## 2. Requisitos de la computadora
 
 - JDK 21 completo. Verificar `java -version` y `javac -version`; ambos deben indicar 21. El paquete establece `java.version=21` en Maven.
 - Node.js 22.12 o posterior dentro de la rama 22, o Node.js 24. Verificar `node --version` y `npm --version`.
-- MySQL o el MariaDB de XAMPP, con permisos para crear la base. Revisar el puerto real: normalmente 3306; algunas instalaciones del grupo usan 3307.
+- PostgreSQL local o una base PostgreSQL accesible (por ejemplo, Supabase), con permisos para crear tablas. El puerto predeterminado es 5432.
 - Acceso a Internet para la primera descarga de dependencias Maven y npm.
 - Puertos 8080 y 4200 disponibles.
 
@@ -32,25 +33,24 @@ Usar el Maven Wrapper incluido: no hace falta instalar Maven globalmente. Tampoc
 ## 3. Preparación de la base de datos
 
 1. Descomprimir el proyecto en una carpeta nueva y abrirla en VS Code.
-2. Iniciar MySQL desde XAMPP o el servicio local correspondiente.
-3. Si ya tienen una base de trabajo con cambios del equipo, exportar una copia y comprobar el esquema antes de mezclarla con esta versión.
-4. Importar `database/clinica_san_gabriel.sql` desde phpMyAdmin, MySQL Workbench o el cliente MySQL. El script incluye `CREATE DATABASE` y `USE clinica_san_gabriel`.
-5. Comprobar las tablas `especialidades`, `medicos`, `pacientes`, `citas`, `atenciones`, `roles` y `usuarios`.
+2. Iniciar PostgreSQL local, o crear un proyecto PostgreSQL en Supabase.
+3. En una base limpia, ejecutar `database/clinica_san_gabriel_postgres.sql` (en Supabase, desde **SQL Editor**).
+4. Comprobar las tablas `especialidades`, `medicos`, `pacientes`, `citas`, `atenciones`, `roles` y `usuarios`.
 
-El script usa `CREATE TABLE IF NOT EXISTS` e inserciones condicionadas: no contiene `DROP TABLE` y no cambia contraseñas de usuarios que ya existen. No migra esquemas incompatibles de otras versiones. Para una base con estructuras distintas, el integrante responsable debe revisar primero las diferencias.
+El script PostgreSQL usa `CREATE TABLE IF NOT EXISTS` e inserciones condicionadas: no contiene `DROP TABLE` y no cambia contraseñas de usuarios que ya existen. No migra esquemas incompatibles de otras versiones. Para una base con estructuras distintas, revisar primero las diferencias.
 
-Para probar en otra base sin tocar la existente: cambiar las dos primeras instrucciones del SQL por el nombre de la base de pruebas y configurar `DB_NAME` con ese mismo nombre antes de iniciar el backend.
+El archivo `clinica_san_gabriel.sql` se conserva como referencia MySQL original; el backend actual requiere PostgreSQL.
 
 ## 4. Iniciar el backend en Windows / PowerShell
 
-Abrir una terminal en la carpeta raíz del proyecto. Configurar los datos de su instalación; estos valores ejemplifican XAMPP sin contraseña:
+Abrir una terminal en la carpeta raíz del proyecto. Configurar los datos de la instalación local de PostgreSQL:
 
 ```powershell
-$env:DB_HOST = "127.0.0.1"
-$env:DB_PORT = "3306"
-$env:DB_NAME = "clinica_san_gabriel"
-$env:DB_USER = "root"
-$env:DB_PASSWORD = ""
+$env:DB_HOST = "localhost"
+$env:DB_PORT = "5432"
+$env:DB_NAME = "postgres"
+$env:DB_USER = "postgres"
+$env:DB_PASSWORD = "tu-contraseña-postgres"
 
 $claveJwt = New-Object byte[] 32
 $generadorJwt = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -62,9 +62,9 @@ cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-- Si MySQL usa el puerto 3307, cambiar únicamente `DB_PORT` antes de ejecutar Maven.
-- Si MySQL tiene contraseña, escribirla en `DB_PASSWORD` en esa terminal.
-- No usar la contraseña anterior `123456` salvo que realmente sea la contraseña de su instalación.
+- Si PostgreSQL usa otro puerto, cambiar `DB_PORT` antes de ejecutar Maven.
+- La URL predeterminada requiere SSL. Para PostgreSQL local sin TLS, establece `SPRING_DATASOURCE_URL` con una URL adecuada a tu instalación.
+- Usar la contraseña configurada en PostgreSQL para ese usuario.
 - Mantener esta terminal abierta. El servidor debe indicar que inició en **8080**.
 - `JWT_SECRET` se define en la misma terminal del backend; Spring no lee automáticamente un archivo `.env`.
 - Al generar una nueva clave o reiniciar con otra, iniciar sesión nuevamente. Los JWT duran una hora.
@@ -73,11 +73,11 @@ cd backend
 En Linux/macOS, desde `backend/`:
 
 ```bash
-export DB_HOST=127.0.0.1
-export DB_PORT=3306
-export DB_NAME=clinica_san_gabriel
-export DB_USER=root
-export DB_PASSWORD=''
+export DB_HOST=localhost
+export DB_PORT=5432
+export DB_NAME=postgres
+export DB_USER=postgres
+export DB_PASSWORD='tu-contraseña-postgres'
 export JWT_SECRET="$(openssl rand -base64 32)"
 bash mvnw spring-boot:run
 ```
@@ -132,7 +132,7 @@ Backend, desde `backend/`:
 .\mvnw.cmd package
 ```
 
-Las pruebas usan H2 temporal y no modifican MySQL. La ejecución normal usa MySQL. El perfil `test` se reserva a pruebas y no se debe usar para la sustentación de la conexión a MySQL.
+Las pruebas usan H2 temporal y no modifican PostgreSQL. La ejecución normal usa PostgreSQL.
 
 Frontend, desde `frontend/`:
 
@@ -142,7 +142,7 @@ npm run build
 
 El resultado está en `frontend/dist/frontend/browser`. El APF3 requiere también los archivos fuente, por lo que no basta con entregar esa carpeta.
 
-Después seguir `docs/PRUEBAS_Y_SUSTENTACION.md` con MySQL real. Registrar los resultados y exportar el SQL con los datos que efectivamente mostrarán al profesor.
+Después seguir `docs/PRUEBAS_Y_SUSTENTACION.md` con la base de datos configurada y registrar los resultados.
 
 ## 9. Comandos CLI equivalentes, solo si quieren reconstruir la estructura
 
@@ -185,10 +185,10 @@ Los generadores solo crean estructuras vacías. Para reproducir esta implementac
 |---|---|
 | `release version 21 not supported` | Instalar un JDK 21 completo y verificar `JAVA_HOME`, `java -version` y `javac -version` en esa terminal |
 | `Access denied for user` | Ajustar `DB_USER` y `DB_PASSWORD` |
-| `Communications link failure` | Iniciar MySQL y revisar `DB_PORT` |
-| `Unknown database` | Importar el SQL y comprobar `DB_NAME` |
+| Error de conexión JDBC | Iniciar PostgreSQL y revisar `DB_HOST`, `DB_PORT`, SSL y credenciales |
+| `database does not exist` | Crear la base y comprobar `DB_NAME` |
 | Falta `JWT_SECRET` | Ejecutar el bloque de generación de clave antes de Maven |
-| Puerto ocupado | Cerrar la otra instancia. Si cambian 8080, cambiar también `frontend/src/environments/environment.ts` |
+| Puerto ocupado | Cerrar la otra instancia. Si cambian 8080 localmente, ajustar `SERVER_PORT` y la URL de `frontend/src/environments/environment.ts` |
 | Pantalla indica que no hay conexión | Verificar backend en 8080 y abrir Angular desde `http://localhost:4200` |
 | 401 | Revisar credenciales o iniciar sesión de nuevo |
 | 403 | Revisar el rol; no quitar las restricciones para ocultar el error |
