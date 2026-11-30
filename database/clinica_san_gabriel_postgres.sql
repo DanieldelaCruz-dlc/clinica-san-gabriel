@@ -65,7 +65,16 @@ CREATE TABLE IF NOT EXISTS usuarios (
     username VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     estado BOOLEAN NOT NULL DEFAULT TRUE,
-    rol_id BIGINT NOT NULL REFERENCES roles(id)
+    rol_id BIGINT NOT NULL REFERENCES roles(id),
+    nombres VARCHAR(100),
+    apellidos VARCHAR(100),
+    correo VARCHAR(100) UNIQUE,
+    telefono VARCHAR(15),
+    tipo_documento VARCHAR(40),
+    numero_documento VARCHAR(20) UNIQUE,
+    fecha_nacimiento DATE,
+    fecha_aceptacion_terminos TIMESTAMP,
+    fecha_autorizacion_datos TIMESTAMP
 );
 
 -- Datos iniciales. Contraseña de las tres cuentas DEMO: DemoClinica123!

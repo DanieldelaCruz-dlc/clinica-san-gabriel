@@ -66,6 +66,14 @@ class ApiIntegrationTest {
     Map<String, Object> datosPaciente(String dni) {
         return Map.of("dni", dni, "nombres", "Paciente", "apellidos", "Prueba", "fechaNacimiento", "2000-01-01", "sexo", "F", "correo", "paciente@example.test");
     }
+    Map<String, Object> datosRegistro(String documento, String correo) {
+        return Map.of(
+            "tipoDocumento", "D.N.I.", "numeroDocumento", documento,
+            "nombres", "Paciente Demo", "apellidos", "Prueba Clínica",
+            "fechaNacimiento", "1998-04-12", "correo", correo,
+            "telefono", "987654321", "password", "Paciente123!",
+            "terminos", true, "datosPersonales", true);
+    }
     JsonNode paciente() throws Exception { return respuesta(post("/api/pacientes"), recepcion, datosPaciente("90000001"), 201); }
     Map<String, Object> datosMedico(int idEspecialidad) {
         return Map.of("dni", "90000002", "nombres", "Medico", "apellidos", "Prueba", "cmp", "TEST001", "estado", true, "especialidad", Map.of("idEspecialidad", idEspecialidad));
@@ -175,5 +183,64 @@ class ApiIntegrationTest {
         } finally {
             ejecutor.shutdownNow();
         }
+    }
+
+    @Test
+    void registroPublicoCreaUnaCuentaPacienteYProtegeLosConsentimientos() throws Exception {
+        Map<String, Object> datos = datosRegistro("90123456", "nuevo.paciente@example.test");
+        JsonNode creada = respuesta(post("/api/auth/register"), null, datos, 201);
+
+        assertThat(creada.get("mensaje").asText()).isEqualTo("Cuenta creada exitosamente");
+        assertThat(creada.get("username").asText()).isEqualTo("90123456");
+        Usuario usuario = usuarios.findByUsername("90123456").orElseThrow();
+        assertThat(usuario.getEstado()).isTrue();
+        assertThat(usuario.getRol().getNombre()).isEqualTo("PACIENTE");
+        assertThat(usuario.getFechaAceptacionTerminos()).isNotNull();
+        assertThat(usuario.getFechaAutorizacionDatos()).isNotNull();
+        assertThat(passwords.matches("Paciente123!", usuario.getPassword())).isTrue();
+
+        respuesta(post("/api/auth/register"), null, datosRegistro("90123456", "otro@example.test"), 409);
+        respuesta(post("/api/auth/register"), null, datosRegistro("90123457", "NUEVO.PACIENTE@example.test"), 409);
+        Map<String, Object> sinConsentimientos = new java.util.HashMap<>(datosRegistro("90123458", "sin.consentimiento@example.test"));
+        sinConsentimientos.put("terminos", false);
+        respuesta(post("/api/auth/register"), null, sinConsentimientos, 400);
+        assertThat(usuarios.existsByUsername("90123458")).isFalse();
+    }
+
+    @Test
+    void recuperacionPorCorreoEmiteCodigoTemporalYLoConsumeAlCambiarClave() throws Exception {
+        String correo = "recuperacion.email@example.test";
+        respuesta(post("/api/auth/register"), null, datosRegistro("90234567", correo), 201);
+        JsonNode recuperacion = respuesta(
+            post("/api/auth/recover/email"), null, Map.of("correo", correo.toUpperCase()), 200);
+        String codigo = recuperacion.get("debugCodigo").asText();
+        assertThat(codigo).matches("[0-9]{6}");
+
+        Map<String, Object> cambio = Map.of(
+            "identificador", correo, "codigo", codigo, "nuevaPassword", "NuevaClave123!");
+        assertThat(respuesta(post("/api/auth/recover/reset-password"), null, cambio, 200)
+            .get("mensaje").asText()).isEqualTo("Contraseña actualizada correctamente");
+        respuesta(post("/api/auth/login"), null,
+            Map.of("username", "90234567", "password", "NuevaClave123!"), 200);
+        respuesta(post("/api/auth/recover/reset-password"), null, cambio, 400);
+    }
+
+    @Test
+    void recuperacionPorDatosNoRevelaSiLaCuentaExisteYPermiteRestablecerla() throws Exception {
+        respuesta(post("/api/auth/register"), null,
+            datosRegistro("90345678", "recuperacion.datos@example.test"), 201);
+        JsonNode desconocida = respuesta(
+            post("/api/auth/recover/verify-data"), null,
+            Map.of("numeroDocumento", "90345679", "fechaNacimiento", "1998-04-12"), 200);
+        assertThat(desconocida.has("debugCodigo")).isFalse();
+
+        JsonNode recuperacion = respuesta(
+            post("/api/auth/recover/verify-data"), null,
+            Map.of("numeroDocumento", "90345678", "fechaNacimiento", "1998-04-12"), 200);
+        String codigo = recuperacion.get("debugCodigo").asText();
+        respuesta(post("/api/auth/recover/reset-password"), null, Map.of(
+            "identificador", "90345678", "codigo", codigo, "nuevaPassword", "DatosClave123!"), 200);
+        respuesta(post("/api/auth/login"), null,
+            Map.of("username", "90345678", "password", "DatosClave123!"), 200);
     }
 }
