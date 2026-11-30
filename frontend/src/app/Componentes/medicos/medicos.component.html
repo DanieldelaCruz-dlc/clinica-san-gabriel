@@ -12,109 +12,135 @@
 </section>
 <app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
 @if (abierto && puedeEditar) {
-  <section class="panel">
-    <div class="panel-header">
-      <h2>{{ editando === null ? 'Registrar médico' : 'Editar médico' }}</h2>
-      <span class="section-note">{{ editando ? 'ID ' + editando : 'Nuevo registro' }}</span>
-    </div>
-    <div class="panel-body">
-      <p class="required-note">Los campos con * son obligatorios.</p>
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <fieldset [disabled]="guardando">
-          <div class="row g-3">
-            <div class="col-12 col-md-6">
-              <label for="dni" class="form-label">DNI * (8 dígitos)</label
-              ><input
-                id="dni"
-                class="form-control"
-                type="text"
-                formControlName="dni"
-                maxlength="8"
-                inputmode="numeric"
-              /><app-field-error [control]="form.controls.dni" />
+  <div class="modal-backdrop-local" (click)="!guardando && cancelar()">
+    <section
+      class="panel form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="medico-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="panel-header">
+        <div>
+          <h2 id="medico-form-title">
+            {{ editando === null ? 'Registrar médico' : 'Editar médico' }}
+          </h2>
+          <span class="section-note">{{ editando ? 'ID ' + editando : 'Nuevo registro' }}</span>
+        </div>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          (click)="cancelar()"
+          [disabled]="guardando"
+        >
+          Cerrar
+        </button>
+      </div>
+      <div class="panel-body">
+        <p class="required-note">Los campos con * son obligatorios.</p>
+        @if (error) {
+          <div class="alert alert-danger" role="alert">{{ error }}</div>
+        }
+        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <fieldset [disabled]="guardando">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="dni" class="form-label">DNI * (8 dígitos)</label
+                ><input
+                  id="dni"
+                  class="form-control"
+                  type="text"
+                  formControlName="dni"
+                  maxlength="8"
+                  inputmode="numeric"
+                /><app-field-error [control]="form.controls.dni" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="cmp" class="form-label">CMP *</label
+                ><input
+                  id="cmp"
+                  class="form-control"
+                  type="text"
+                  formControlName="cmp"
+                  maxlength="20"
+                /><app-field-error [control]="form.controls.cmp" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="nombres" class="form-label">Nombres *</label
+                ><input
+                  id="nombres"
+                  class="form-control"
+                  type="text"
+                  formControlName="nombres"
+                  maxlength="100"
+                /><app-field-error [control]="form.controls.nombres" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="apellidos" class="form-label">Apellidos *</label
+                ><input
+                  id="apellidos"
+                  class="form-control"
+                  type="text"
+                  formControlName="apellidos"
+                  maxlength="100"
+                /><app-field-error [control]="form.controls.apellidos" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="idEspecialidad" class="form-label">Especialidad *</label
+                ><select id="idEspecialidad" class="form-select" formControlName="idEspecialidad">
+                  <option [ngValue]="0">Selecciona una especialidad</option>
+                  <option
+                    *ngFor="let e of especialidades"
+                    [ngValue]="e.idEspecialidad"
+                    [disabled]="!e.estado && e.idEspecialidad !== especialidadOriginal"
+                  >
+                    {{ e.nombre }}{{ e.estado ? '' : ' (inactiva)' }}
+                  </option></select
+                ><app-field-error [control]="form.controls.idEspecialidad" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="estado" class="form-label">Estado</label
+                ><select id="estado" class="form-select" formControlName="estado">
+                  <option [ngValue]="true">Activo</option>
+                  <option [ngValue]="false">Inactivo</option></select
+                ><app-field-error [control]="form.controls.estado" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="telefono" class="form-label">Teléfono</label
+                ><input
+                  id="telefono"
+                  class="form-control"
+                  type="tel"
+                  formControlName="telefono"
+                  maxlength="15"
+                /><app-field-error [control]="form.controls.telefono" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="correo" class="form-label">Correo</label
+                ><input
+                  id="correo"
+                  class="form-control"
+                  type="email"
+                  formControlName="correo"
+                  maxlength="100"
+                /><app-field-error [control]="form.controls.correo" />
+              </div>
             </div>
-            <div class="col-12 col-md-6">
-              <label for="cmp" class="form-label">CMP *</label
-              ><input
-                id="cmp"
-                class="form-control"
-                type="text"
-                formControlName="cmp"
-                maxlength="20"
-              /><app-field-error [control]="form.controls.cmp" />
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                {{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button><button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="cancelar()"
+              >
+                Cancelar
+              </button>
             </div>
-            <div class="col-12 col-md-6">
-              <label for="nombres" class="form-label">Nombres *</label
-              ><input
-                id="nombres"
-                class="form-control"
-                type="text"
-                formControlName="nombres"
-                maxlength="100"
-              /><app-field-error [control]="form.controls.nombres" />
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="apellidos" class="form-label">Apellidos *</label
-              ><input
-                id="apellidos"
-                class="form-control"
-                type="text"
-                formControlName="apellidos"
-                maxlength="100"
-              /><app-field-error [control]="form.controls.apellidos" />
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="idEspecialidad" class="form-label">Especialidad *</label
-              ><select id="idEspecialidad" class="form-select" formControlName="idEspecialidad">
-                <option [ngValue]="0">Selecciona una especialidad</option>
-                <option
-                  *ngFor="let e of especialidades"
-                  [ngValue]="e.idEspecialidad"
-                  [disabled]="!e.estado && e.idEspecialidad !== especialidadOriginal"
-                >
-                  {{ e.nombre }}{{ e.estado ? '' : ' (inactiva)' }}
-                </option></select
-              ><app-field-error [control]="form.controls.idEspecialidad" />
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="estado" class="form-label">Estado</label
-              ><select id="estado" class="form-select" formControlName="estado">
-                <option [ngValue]="true">Activo</option>
-                <option [ngValue]="false">Inactivo</option></select
-              ><app-field-error [control]="form.controls.estado" />
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="telefono" class="form-label">Teléfono</label
-              ><input
-                id="telefono"
-                class="form-control"
-                type="tel"
-                formControlName="telefono"
-                maxlength="15"
-              /><app-field-error [control]="form.controls.telefono" />
-            </div>
-            <div class="col-12 col-md-6">
-              <label for="correo" class="form-label">Correo</label
-              ><input
-                id="correo"
-                class="form-control"
-                type="email"
-                formControlName="correo"
-                maxlength="100"
-              /><app-field-error [control]="form.controls.correo" />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">
-              {{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button
-            ><button type="button" class="btn btn-outline-secondary" (click)="cancelar()">
-              Cancelar
-            </button>
-          </div>
-        </fieldset>
-      </form>
-    </div>
-  </section>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </div>
 }
 <section class="panel">
   <div class="panel-header">
@@ -214,8 +240,7 @@
       </p>
       <div class="d-flex gap-2">
         <button class="btn btn-danger" (click)="confirmarEliminar()" [disabled]="guardando">
-          {{ guardando ? 'Eliminando…' : 'Confirmar eliminación' }}</button
-        ><button
+          {{ guardando ? 'Eliminando…' : 'Confirmar eliminación' }}</button><button
           class="btn btn-outline-secondary"
           (click)="porEliminar = null"
           [disabled]="guardando"

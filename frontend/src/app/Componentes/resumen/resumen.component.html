@@ -1,8 +1,8 @@
 <section class="page-heading">
   <div>
     <span class="eyebrow">PANEL ADMINISTRATIVO</span>
-    <h1>Resumen de gestión</h1>
-    <p>Un vistazo a la actividad y los recursos de Clínica San Gabriel.</p>
+    <h1>Panel General</h1>
+    <p>Actividad de la clínica para el {{ hoy | date: 'EEEE, d MMMM yyyy' : 'UTC' }}.</p>
   </div>
   <button class="btn btn-outline-primary" type="button" (click)="cargar()" [disabled]="cargando">
     {{ cargando ? 'Actualizando…' : 'Actualizar resumen' }}
@@ -16,35 +16,91 @@
 <section class="summary-grid" aria-label="Indicadores de la clínica">
   <a class="summary-card" routerLink="/citas">
     <span class="summary-icon">▦</span>
-    <span class="summary-label">Citas registradas</span>
-    <strong>{{ conteos.citas }}</strong>
-    <small>{{ conteos.pendientes }} pendientes de atención</small>
+    <span class="summary-label">Citas de hoy</span>
+    <strong>{{ conteos.citasHoy }}</strong>
+    <small>Agenda del día</small>
+  </a>
+  <a
+    class="summary-card summary-warning"
+    routerLink="/citas"
+    [queryParams]="{ estado: 'PENDIENTE', fecha: hoy }"
+  >
+    <span class="summary-icon">◷</span>
+    <span class="summary-label">Pendientes</span>
+    <strong>{{ conteos.pendientesHoy }}</strong>
+    <small>Requieren seguimiento</small>
   </a>
   <a class="summary-card" routerLink="/pacientes">
     <span class="summary-icon">♧</span>
-    <span class="summary-label">Pacientes</span>
+    <span class="summary-label">Pacientes registrados</span>
     <strong>{{ conteos.pacientes }}</strong>
-    <small>Fichas clínicas registradas</small>
+    <small>Fichas clínicas</small>
   </a>
   <a class="summary-card" routerLink="/medicos">
     <span class="summary-icon">✚</span>
-    <span class="summary-label">Médicos</span>
-    <strong>{{ conteos.medicos }}</strong>
-    <small>{{ conteos.especialidades }} especialidades disponibles</small>
+    <span class="summary-label">Médicos activos</span>
+    <strong>{{ conteos.medicosActivos }}</strong>
+    <small>Profesionales habilitados</small>
   </a>
   <a class="summary-card" routerLink="/usuarios">
     <span class="summary-icon">♙</span>
-    <span class="summary-label">Cuentas activas</span>
+    <span class="summary-label">Usuarios del sistema</span>
     <strong>{{ conteos.usuarios }}</strong>
-    <small>Gestionar usuarios y papelera</small>
+    <small>Cuentas registradas</small>
   </a>
 </section>
 
 <section class="panel quick-panel">
   <div class="panel-header"><h2>Accesos rápidos</h2></div>
   <div class="quick-links">
-    <a routerLink="/citas">Revisar agenda <span aria-hidden="true">→</span></a>
-    <a routerLink="/pacientes">Gestionar pacientes <span aria-hidden="true">→</span></a>
-    <a routerLink="/usuarios">Administrar usuarios <span aria-hidden="true">→</span></a>
+    <a routerLink="/citas">Agenda de citas <span aria-hidden="true">→</span></a>
+    <a routerLink="/medicos">Gestionar médicos <span aria-hidden="true">→</span></a>
+    <a routerLink="/especialidades">Especialidades <span aria-hidden="true">→</span></a>
+    <a routerLink="/usuarios">Usuarios y papelera <span aria-hidden="true">→</span></a>
   </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <div>
+      <h2>Próximas citas de hoy</h2>
+      <p class="section-note mb-0">{{ proximasCitas.length }} citas pendientes o confirmadas</p>
+    </div>
+    <a class="btn btn-sm btn-outline-primary" routerLink="/citas">Abrir agenda</a>
+  </div>
+  @if (proximasCitas.length) {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Paciente</th>
+            <th>Médico</th>
+            <th>Modalidad</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cita of proximasCitas; track cita.idCita) {
+            <tr>
+              <td>
+                <strong class="person-name">{{ cita.horaCita.slice(0, 5) }}</strong>
+              </td>
+              <td>
+                {{ nombrePaciente(cita.idPaciente) }}
+                <small class="table-subtext">{{ dniPaciente(cita.idPaciente) }}</small>
+              </td>
+              <td>{{ nombreMedico(cita.idMedico) }}</td>
+              <td>{{ cita.modalidad || 'Presencial' }}</td>
+              <td>
+                <span class="tag" [ngClass]="cita.estado">{{ cita.estado }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!cargando && !error) {
+    <div class="empty-state">No hay próximas citas para hoy.</div>
+  }
 </section>

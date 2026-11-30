@@ -1,8 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { CitaRequest, CitaResponse, EstadoCita } from '../../modelos/cita';
+import { AtencionRequest } from '../../modelos/atencion';
 import { Paciente } from '../../modelos/paciente';
 import { Medico } from '../../modelos/medico';
 import { Especialidad } from '../../modelos/especialidad';
@@ -10,10 +12,11 @@ import { CitaService } from '../../Servicios/cita.service';
 import { PacienteService } from '../../Servicios/paciente.service';
 import { MedicoService } from '../../Servicios/medico.service';
 import { EspecialidadService } from '../../Servicios/especialidad.service';
+import { AtencionService } from '../../Servicios/atencion.service';
 import { AuthService } from '../../Servicios/auth.service';
 import { FeedbackComponent } from '../../shared/feedback.component';
 import { FieldErrorComponent } from '../../shared/field-error.component';
-import { hoyLocal, mensajeError } from '../../shared/form-utils';
+import { hoyLocal, mensajeError, requerido } from '../../shared/form-utils';
 
 @Component({
   selector: 'app-citas',
@@ -32,6 +35,12 @@ export class CitasComponent implements OnInit {
     horaCita: ['', Validators.required],
     motivoConsulta: ['', Validators.maxLength(255)],
   });
+  atencionForm = this.fb.nonNullable.group({
+    signosVitales: ['', Validators.maxLength(255)],
+    diagnostico: ['', [Validators.required, requerido, Validators.maxLength(10000)]],
+    tratamientoReceta: ['', Validators.maxLength(10000)],
+    observaciones: ['', Validators.maxLength(10000)],
+  });
   citas: CitaResponse[] = [];
   pacientes: Paciente[] = [];
   medicos: Medico[] = [];
@@ -46,15 +55,31 @@ export class CitasComponent implements OnInit {
   abierto = false;
   editando: number | null = null;
   porCancelar: CitaResponse | null = null;
+  citaAtender: CitaResponse | null = null;
   constructor(
     private service: CitaService,
     private pacienteService: PacienteService,
     private medicoService: MedicoService,
     private especialidadService: EspecialidadService,
+    private atencionService: AtencionService,
     public auth: AuthService,
+    private route: ActivatedRoute,
   ) {}
   ngOnInit(): void {
+    const parametros = this.route.snapshot.queryParamMap;
+    this.fechaFiltro = parametros.get('fecha') ?? '';
+    const estadoSolicitado = parametros.get('estado');
+    if (
+      estadoSolicitado &&
+      ['PENDIENTE', 'CONFIRMADA', 'ATENDIDA', 'CANCELADA'].includes(estadoSolicitado)
+    ) {
+      this.estadoFiltro = estadoSolicitado;
+    }
+    if (this.auth.tieneRol('MEDICO') && !this.fechaFiltro) this.fechaFiltro = this.hoy;
     this.cargar();
+  }
+  get esMedico(): boolean {
+    return this.auth.tieneRol('MEDICO');
   }
   get puedeEditar(): boolean {
     return this.auth.tieneRol('ADMIN', 'RECEPCION');
@@ -77,6 +102,9 @@ export class CitasComponent implements OnInit {
     const p = this.pacientes.find((p) => p.idPaciente === id);
     return p ? `${p.nombres} ${p.apellidos}` : `Paciente #${id}`;
   }
+  pacienteDocumento(id: number): string {
+    return this.pacientes.find((dato) => dato.idPaciente === id)?.dni ?? 'Documento no disponible';
+  }
   medico(id: number): string {
     const m = this.medicos.find((m) => m.idMedico === id);
     return m ? `${m.nombres} ${m.apellidos}` : `Médico #${id}`;
@@ -96,12 +124,21 @@ export class CitasComponent implements OnInit {
       .pipe(finalize(() => (this.cargando = false)))
       .subscribe({
         next: (datos) => {
-          this.citas = datos.citas.sort((a, b) =>
-            (a.fechaCita + a.horaCita).localeCompare(b.fechaCita + b.horaCita),
-          );
           this.pacientes = datos.pacientes;
           this.medicos = datos.medicos;
           this.especialidades = datos.especialidades;
+          const medicoAutenticado = this.esMedico
+            ? datos.medicos.find((medico) => medico.dni === this.auth.perfil()?.numeroDocumento)
+            : null;
+          if (this.esMedico && !medicoAutenticado) {
+            this.citas = [];
+            this.error =
+              'Tu cuenta todavía no está vinculada a un registro médico por DNI. Contacta al administrador para habilitar tu agenda.';
+            return;
+          }
+          this.citas = datos.citas
+            .filter((cita) => !medicoAutenticado || cita.idMedico === medicoAutenticado.idMedico)
+            .sort((a, b) => (a.fechaCita + a.horaCita).localeCompare(b.fechaCita + b.horaCita));
         },
         error: (error) => (this.error = mensajeError(error)),
       });
@@ -203,6 +240,58 @@ export class CitasComponent implements OnInit {
         next: () => {
           if (this.editando === c.idCita) this.cancelarEdicion();
           this.exito = `Cita #${c.idCita}: ${estado.toLowerCase()}.`;
+          this.cargar();
+        },
+        error: (error) => (this.error = mensajeError(error)),
+      });
+  }
+
+  iniciarAtencion(cita: CitaResponse): void {
+    if (
+      !this.esMedico ||
+      (cita.estado !== 'PENDIENTE' && cita.estado !== 'CONFIRMADA') ||
+      this.guardando
+    ) {
+      return;
+    }
+    this.error = '';
+    this.exito = '';
+    this.atencionForm.reset({
+      signosVitales: '',
+      diagnostico: '',
+      tratamientoReceta: '',
+      observaciones: '',
+    });
+    this.citaAtender = cita;
+  }
+
+  cerrarAtencion(): void {
+    if (!this.guardando) this.citaAtender = null;
+  }
+
+  guardarAtencion(): void {
+    const cita = this.citaAtender;
+    if (!cita || !this.esMedico || this.guardando) return;
+    this.atencionForm.markAllAsTouched();
+    if (this.atencionForm.invalid) return;
+    const valores = this.atencionForm.getRawValue();
+    const datos: AtencionRequest = {
+      cita: { idCita: cita.idCita },
+      diagnostico: valores.diagnostico.trim(),
+      signosVitales: valores.signosVitales.trim() || null,
+      tratamientoReceta: valores.tratamientoReceta.trim() || null,
+      observaciones: valores.observaciones.trim() || null,
+    };
+    this.guardando = true;
+    this.error = '';
+    this.exito = '';
+    this.atencionService
+      .crear(datos)
+      .pipe(finalize(() => (this.guardando = false)))
+      .subscribe({
+        next: (atencion) => {
+          this.citaAtender = null;
+          this.exito = `Atención #${atencion.idAtencion} registrada. La cita quedó como atendida.`;
           this.cargar();
         },
         error: (error) => (this.error = mensajeError(error)),

@@ -4,7 +4,7 @@
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -28,6 +28,16 @@
 .summary-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 26px #064e3b15;
+}
+
+.summary-warning {
+  border-color: #efdfb9;
+  background: linear-gradient(140deg, #fffaf0, #fff);
+}
+
+.summary-warning .summary-icon {
+  background: #fbf0d8;
+  color: #866326;
 }
 
 .summary-icon {
@@ -59,7 +69,7 @@
 
 .quick-links {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.75rem;
   padding: 1.25rem 1.5rem;
 }
@@ -83,6 +93,10 @@
 
 @media (max-width: 900px) {
   .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-links {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

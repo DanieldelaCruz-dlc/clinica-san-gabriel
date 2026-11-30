@@ -13,7 +13,8 @@ public record CitaResponse(
         LocalDate fechaCita,
         LocalTime horaCita,
         String motivoConsulta,
-        Cita.EstadoCita estado) {
+        Cita.EstadoCita estado,
+        String modalidad) {
 
     public static CitaResponse desde(Cita cita) {
         return new CitaResponse(
@@ -23,6 +24,9 @@ public record CitaResponse(
                 cita.getFechaCita(),
                 cita.getHoraCita(),
                 cita.getMotivoConsulta(),
-                cita.getEstado());
+                cita.getEstado(),
+                cita.getModalidad() == null || cita.getModalidad().isBlank()
+                        ? "Presencial"
+                        : cita.getModalidad());
     }
 }

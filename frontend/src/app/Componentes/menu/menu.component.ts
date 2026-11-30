@@ -6,6 +6,7 @@ interface MenuItem {
   label: string;
   path: string;
   icon: string;
+  exact?: boolean;
 }
 
 @Component({
@@ -17,6 +18,8 @@ interface MenuItem {
 })
 export class MenuComponent {
   abierto = false;
+  ayudaAbierta = false;
+
   constructor(
     public auth: AuthService,
     private router: Router,
@@ -26,32 +29,62 @@ export class MenuComponent {
     switch (this.auth.perfil()?.rol) {
       case 'ADMIN':
         return [
-          { label: 'Dashboard / Resumen', path: '/resumen', icon: '⌂' },
-          { label: 'Agenda de citas', path: '/citas', icon: '▦' },
-          { label: 'Pacientes', path: '/pacientes', icon: '♧' },
-          { label: 'Médicos', path: '/medicos', icon: '✚' },
-          { label: 'Especialidades', path: '/especialidades', icon: '◈' },
-          { label: 'Usuarios y Papelera', path: '/usuarios', icon: '♙' },
+          { label: 'Panel General', path: '/resumen', icon: 'home' },
+          { label: 'Agenda de Citas', path: '/citas', icon: 'calendar' },
+          { label: 'Pacientes', path: '/pacientes', icon: 'users' },
+          { label: 'Médicos', path: '/medicos', icon: 'doctor' },
+          { label: 'Especialidades', path: '/especialidades', icon: 'specialty' },
+          { label: 'Usuarios y Papelera', path: '/usuarios', icon: 'people' },
         ];
       case 'RECEPCION':
         return [
-          { label: 'Agenda de citas', path: '/citas', icon: '▦' },
-          { label: 'Pacientes', path: '/pacientes', icon: '♧' },
+          { label: 'Agenda de Citas', path: '/citas', icon: 'calendar' },
+          { label: 'Pacientes', path: '/pacientes', icon: 'users' },
         ];
       case 'MEDICO':
         return [
-          { label: 'Agenda de citas', path: '/citas', icon: '▦' },
-          { label: 'Mis atenciones', path: '/atenciones', icon: '▤' },
+          { label: 'Mi Agenda del Día', path: '/citas', icon: 'calendar' },
+          { label: 'Atenciones Médicas', path: '/atenciones', icon: 'clipboard' },
         ];
       case 'PACIENTE':
         return [
-          { label: 'Inicio / Mis citas', path: '/portal-paciente', icon: '⌂' },
-          { label: 'Reservar cita', path: '/reservar-cita', icon: '+' },
-          { label: 'Mi perfil', path: '/mi-perfil', icon: '♙' },
+          { label: 'Inicio', path: '/portal-paciente', icon: 'home', exact: true },
+          { label: 'Mis Citas', path: '/portal-paciente/mis-citas', icon: 'calendar' },
+          { label: 'Atenciones y Recetas', path: '/portal-paciente/atenciones', icon: 'clipboard' },
+          { label: 'Reservar Cita', path: '/portal-paciente/reservar', icon: 'plus' },
+          { label: 'Mi Perfil', path: '/portal-paciente/perfil', icon: 'profile' },
         ];
       default:
         return [];
     }
+  }
+
+  get nombreUsuario(): string {
+    const perfil = this.auth.perfil();
+    const nombre = `${perfil?.nombres ?? ''} ${perfil?.apellidos ?? ''}`.trim();
+    return nombre || perfil?.username || 'Usuario';
+  }
+
+  get documentoUsuario(): string {
+    const perfil = this.auth.perfil();
+    return perfil?.numeroDocumento || perfil?.username || '';
+  }
+
+  get tituloSeccion(): string {
+    const ruta = this.router.url.split('?')[0];
+    const item = this.items.find((opcion) => opcion.path === ruta);
+    if (item) return item.label;
+    if (ruta === '/portal-paciente/reservar') return 'Reservar Cita';
+    if (ruta === '/portal-paciente/perfil') return 'Mi Perfil';
+    if (ruta === '/portal-paciente/atenciones') return 'Atenciones y Recetas';
+    if (ruta === '/portal-paciente/mis-citas') return 'Mis Citas';
+    return 'Clínica San Gabriel';
+  }
+
+  get mostrarRetroceso(): boolean {
+    return (
+      this.auth.perfil()?.rol === 'PACIENTE' && this.router.url.split('?')[0] !== '/portal-paciente'
+    );
   }
 
   get saludo(): string {
@@ -59,10 +92,8 @@ export class MenuComponent {
     return hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
   }
 
-  get nombreUsuario(): string {
-    const perfil = this.auth.perfil();
-    const nombre = `${perfil?.nombres ?? ''} ${perfil?.apellidos ?? ''}`.trim();
-    return nombre || perfil?.username || 'Usuario';
+  volver(): void {
+    void this.router.navigateByUrl('/portal-paciente');
   }
 
   salir(): void {

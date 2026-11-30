@@ -11,6 +11,7 @@ export interface CitaRequest {
 export interface CitaResponse extends CitaRequest {
   idCita: number;
   estado: EstadoCita;
+  modalidad?: 'Presencial' | 'Virtual' | string | null;
 }
 // /api/citas usa el DTO plano. /api/atenciones devuelve la cita anidada de la entidad.
 export interface CitaDetalle {

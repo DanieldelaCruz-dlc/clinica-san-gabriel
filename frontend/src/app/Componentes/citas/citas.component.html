@@ -1,9 +1,18 @@
 <section class="page-heading">
   <div>
-    <span class="eyebrow">COORDINACIÓN DE ATENCIÓN</span>
-    <h1>Agenda de citas</h1>
-    <p>Consulta la agenda y organiza los próximos turnos.</p>
+    <span class="eyebrow">{{ esMedico ? 'AGENDA MÉDICA' : 'COORDINACIÓN DE ATENCIÓN' }}</span>
+    <h1>{{ esMedico ? 'Mi Agenda del Día' : 'Agenda de citas' }}</h1>
+    <p>
+      {{
+        esMedico
+          ? 'Revisa tus turnos y registra la atención del paciente.'
+          : 'Consulta la agenda y organiza los próximos turnos.'
+      }}
+    </p>
   </div>
+  @if (error) {
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  }
   @if (puedeEditar) {
     <button class="btn btn-primary" (click)="nuevo()" [disabled]="guardando">+ Nueva cita</button>
   }
@@ -27,100 +36,128 @@
 </div>
 <app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
 @if (abierto && puedeEditar) {
-  <section class="panel">
-    <div class="panel-header">
-      <h2>{{ editando === null ? 'Registrar cita' : 'Editar cita #' + editando }}</h2>
-      <span class="section-note">Selecciona especialidad y médico</span>
-    </div>
-    <div class="panel-body">
-      <p class="required-note">
-        Los campos con * son obligatorios. El paciente, médico y especialidad deben estar
-        registrados.
-      </p>
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <fieldset [disabled]="guardando">
-          <div class="row g-3">
-            <div class="col-12">
-              <label for="idPaciente" class="form-label">Paciente *</label
-              ><select id="idPaciente" class="form-select" formControlName="idPaciente">
-                <option [ngValue]="0">Selecciona un paciente</option>
-                <option *ngFor="let p of pacientes" [ngValue]="p.idPaciente">
-                  {{ p.dni }} · {{ p.nombres }} {{ p.apellidos }}
-                </option></select
-              ><app-field-error [control]="form.controls.idPaciente" />
-            </div>
-            <div class="col-md-6">
-              <label for="idEspecialidad" class="form-label">Especialidad *</label
-              ><select
-                id="idEspecialidad"
-                class="form-select"
-                formControlName="idEspecialidad"
-                (change)="cambiarEspecialidad()"
-              >
-                <option [ngValue]="0">Selecciona una especialidad</option>
-                <option
-                  *ngFor="let e of especialidades"
-                  [ngValue]="e.idEspecialidad"
-                  [disabled]="!e.estado"
+  <div class="modal-backdrop-local" (click)="!guardando && cancelarEdicion()">
+    <section
+      class="panel form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cita-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="panel-header">
+        <div>
+          <h2 id="cita-form-title">
+            {{ editando === null ? 'Registrar cita' : 'Reprogramar cita #' + editando }}
+          </h2>
+          <span class="section-note">Selecciona especialidad y médico</span>
+        </div>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          (click)="cancelarEdicion()"
+          [disabled]="guardando"
+        >
+          Cerrar
+        </button>
+      </div>
+      <div class="panel-body">
+        <p class="required-note">
+          Los campos con * son obligatorios. El paciente, médico y especialidad deben estar
+          registrados.
+        </p>
+        @if (error) {
+          <div class="alert alert-danger" role="alert">{{ error }}</div>
+        }
+        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <fieldset [disabled]="guardando">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="idPaciente" class="form-label">Paciente *</label
+                ><select id="idPaciente" class="form-select" formControlName="idPaciente">
+                  <option [ngValue]="0">Selecciona un paciente</option>
+                  <option *ngFor="let p of pacientes" [ngValue]="p.idPaciente">
+                    {{ p.dni }} · {{ p.nombres }} {{ p.apellidos }}
+                  </option></select
+                ><app-field-error [control]="form.controls.idPaciente" />
+              </div>
+              <div class="col-md-6">
+                <label for="idEspecialidad" class="form-label">Especialidad *</label
+                ><select
+                  id="idEspecialidad"
+                  class="form-select"
+                  formControlName="idEspecialidad"
+                  (change)="cambiarEspecialidad()"
                 >
-                  {{ e.nombre }}{{ e.estado ? '' : ' (inactiva)' }}
-                </option></select
-              ><app-field-error [control]="form.controls.idEspecialidad" />
+                  <option [ngValue]="0">Selecciona una especialidad</option>
+                  <option
+                    *ngFor="let e of especialidades"
+                    [ngValue]="e.idEspecialidad"
+                    [disabled]="!e.estado"
+                  >
+                    {{ e.nombre }}{{ e.estado ? '' : ' (inactiva)' }}
+                  </option></select
+                ><app-field-error [control]="form.controls.idEspecialidad" />
+              </div>
+              <div class="col-md-6">
+                <label for="idMedico" class="form-label">Médico *</label
+                ><select id="idMedico" class="form-select" formControlName="idMedico">
+                  <option [ngValue]="0">Selecciona un médico</option>
+                  <option *ngFor="let m of medicosDisponibles" [ngValue]="m.idMedico">
+                    {{ m.nombres }} {{ m.apellidos }} · CMP {{ m.cmp }}
+                  </option></select
+                ><app-field-error [control]="form.controls.idMedico" />
+                @if (form.controls.idEspecialidad.value && !medicosDisponibles.length) {
+                  <small class="text-secondary"
+                    >No hay médicos activos para esta especialidad.</small
+                  >
+                }
+              </div>
+              <div class="col-md-6">
+                <label for="fechaCita" class="form-label">Fecha *</label
+                ><input
+                  id="fechaCita"
+                  class="form-control"
+                  type="date"
+                  [min]="hoy"
+                  formControlName="fechaCita"
+                /><app-field-error [control]="form.controls.fechaCita" />
+              </div>
+              <div class="col-md-6">
+                <label for="horaCita" class="form-label">Hora *</label
+                ><input
+                  id="horaCita"
+                  class="form-control"
+                  type="time"
+                  formControlName="horaCita"
+                /><app-field-error [control]="form.controls.horaCita" />
+              </div>
+              <div class="col-12">
+                <label for="motivoConsulta" class="form-label">Motivo de consulta</label
+                ><textarea
+                  id="motivoConsulta"
+                  class="form-control"
+                  rows="2"
+                  maxlength="255"
+                  formControlName="motivoConsulta"
+                ></textarea
+                ><app-field-error [control]="form.controls.motivoConsulta" />
+              </div>
             </div>
-            <div class="col-md-6">
-              <label for="idMedico" class="form-label">Médico *</label
-              ><select id="idMedico" class="form-select" formControlName="idMedico">
-                <option [ngValue]="0">Selecciona un médico</option>
-                <option *ngFor="let m of medicosDisponibles" [ngValue]="m.idMedico">
-                  {{ m.nombres }} {{ m.apellidos }} · CMP {{ m.cmp }}
-                </option></select
-              ><app-field-error [control]="form.controls.idMedico" />
-              @if (form.controls.idEspecialidad.value && !medicosDisponibles.length) {
-                <small class="text-secondary">No hay médicos activos para esta especialidad.</small>
-              }
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">
+                {{ guardando ? 'Guardando…' : 'Guardar cita' }}</button><button
+                class="btn btn-outline-secondary"
+                type="button"
+                (click)="cancelarEdicion()"
+              >
+                Cancelar
+              </button>
             </div>
-            <div class="col-md-6">
-              <label for="fechaCita" class="form-label">Fecha *</label
-              ><input
-                id="fechaCita"
-                class="form-control"
-                type="date"
-                [min]="hoy"
-                formControlName="fechaCita"
-              /><app-field-error [control]="form.controls.fechaCita" />
-            </div>
-            <div class="col-md-6">
-              <label for="horaCita" class="form-label">Hora *</label
-              ><input
-                id="horaCita"
-                class="form-control"
-                type="time"
-                formControlName="horaCita"
-              /><app-field-error [control]="form.controls.horaCita" />
-            </div>
-            <div class="col-12">
-              <label for="motivoConsulta" class="form-label">Motivo de consulta</label
-              ><textarea
-                id="motivoConsulta"
-                class="form-control"
-                rows="2"
-                maxlength="255"
-                formControlName="motivoConsulta"
-              ></textarea
-              ><app-field-error [control]="form.controls.motivoConsulta" />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" type="submit">
-              {{ guardando ? 'Guardando…' : 'Guardar cita' }}</button
-            ><button class="btn btn-outline-secondary" type="button" (click)="cancelarEdicion()">
-              Cancelar
-            </button>
-          </div>
-        </fieldset>
-      </form>
-    </div>
-  </section>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </div>
 }
 <section class="panel">
   <div class="panel-header">
@@ -167,6 +204,39 @@
       </button>
     </form>
   </div>
+  <div class="appointment-quick-filters" aria-label="Filtros rápidos por estado">
+    <button type="button" [class.selected]="!estadoFiltro" (click)="estadoFiltro = ''; cargar()">
+      Todas <span>{{ citas.length }}</span>
+    </button>
+    <button
+      type="button"
+      [class.selected]="estadoFiltro === 'PENDIENTE'"
+      (click)="estadoFiltro = 'PENDIENTE'; cargar()"
+    >
+      Pendientes <span>{{ contar('PENDIENTE') }}</span>
+    </button>
+    <button
+      type="button"
+      [class.selected]="estadoFiltro === 'CONFIRMADA'"
+      (click)="estadoFiltro = 'CONFIRMADA'; cargar()"
+    >
+      Confirmadas <span>{{ contar('CONFIRMADA') }}</span>
+    </button>
+    <button
+      type="button"
+      [class.selected]="estadoFiltro === 'ATENDIDA'"
+      (click)="estadoFiltro = 'ATENDIDA'; cargar()"
+    >
+      Atendidas <span>{{ contar('ATENDIDA') }}</span>
+    </button>
+    <button
+      type="button"
+      [class.selected]="estadoFiltro === 'CANCELADA'"
+      (click)="estadoFiltro = 'CANCELADA'; cargar()"
+    >
+      Canceladas <span>{{ contar('CANCELADA') }}</span>
+    </button>
+  </div>
   <div class="table-responsive">
     <table class="table table-hover">
       <thead>
@@ -174,9 +244,10 @@
           <th>Cita / horario</th>
           <th>Paciente</th>
           <th>Médico</th>
+          <th>Modalidad</th>
           <th>Estado</th>
           <th>Motivo</th>
-          @if (puedeEditar) {
+          @if (puedeEditar || esMedico) {
             <th>Acciones</th>
           }
         </tr>
@@ -185,47 +256,63 @@
         <tr *ngFor="let c of visibles">
           <td>
             <span class="person-name"
-              >{{ c.fechaCita | date: 'dd/MM/yyyy' }} · {{ c.horaCita.slice(0, 5) }}</span
+              >{{ c.fechaCita | date: 'dd/MM/yyyy' : 'UTC' }} · {{ c.horaCita.slice(0, 5) }}</span
             ><span class="table-subtext">Cita #{{ c.idCita }}</span>
           </td>
-          <td>{{ paciente(c.idPaciente) }}</td>
+          <td>
+            {{ paciente(c.idPaciente)
+            }}<span class="table-subtext">DNI {{ pacienteDocumento(c.idPaciente) }}</span>
+          </td>
           <td>
             {{ medico(c.idMedico)
             }}<span class="table-subtext">{{ especialidad(c.idMedico) }}</span>
           </td>
+          <td>{{ c.modalidad || 'Presencial' }}</td>
           <td>
             <span class="tag" [ngClass]="c.estado">{{ c.estado }}</span>
           </td>
           <td>{{ c.motivoConsulta || '—' }}</td>
-          @if (puedeEditar) {
+          @if (puedeEditar || esMedico) {
             <td>
               <div class="actions">
-                @if (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') {
-                  <button
-                    class="btn btn-sm btn-outline-primary"
-                    (click)="editar(c)"
-                    [disabled]="guardando"
-                  >
-                    Editar
-                  </button>
-                  @if (c.estado === 'PENDIENTE') {
+                @if (puedeEditar) {
+                  @if (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA') {
                     <button
                       class="btn btn-sm btn-outline-primary"
-                      (click)="cambiarEstado(c, 'CONFIRMADA')"
+                      (click)="editar(c)"
                       [disabled]="guardando"
                     >
-                      Confirmar
+                      Reprogramar
                     </button>
+                    @if (c.estado === 'PENDIENTE') {
+                      <button
+                        class="btn btn-sm btn-outline-primary"
+                        (click)="cambiarEstado(c, 'CONFIRMADA')"
+                        [disabled]="guardando"
+                      >
+                        Confirmar cita
+                      </button>
+                    }
+                    <button
+                      class="btn btn-sm btn-outline-danger"
+                      (click)="porCancelar = c"
+                      [disabled]="guardando"
+                    >
+                      Cancelar cita
+                    </button>
+                  } @else {
+                    <span class="section-note">Cita cerrada</span>
                   }
+                }
+                @if (esMedico && (c.estado === 'PENDIENTE' || c.estado === 'CONFIRMADA')) {
                   <button
-                    class="btn btn-sm btn-outline-danger"
-                    (click)="porCancelar = c"
+                    class="btn btn-sm btn-primary"
+                    type="button"
+                    (click)="iniciarAtencion(c)"
                     [disabled]="guardando"
                   >
-                    Cancelar cita
+                    Registrar Atención
                   </button>
-                } @else {
-                  <span class="section-note">Cita cerrada</span>
                 }
               </div>
             </td>
@@ -243,16 +330,17 @@
   historial.
 </p>
 @if (porCancelar; as c) {
-  <div class="modal-backdrop-local">
+  <div class="modal-backdrop-local" (click)="porCancelar = null">
     <section
       class="confirm-dialog"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="cancel-title"
+      (click)="$event.stopPropagation()"
     >
       <h2 id="cancel-title">¿Cancelar la cita #{{ c.idCita }}?</h2>
       <p>
-        {{ paciente(c.idPaciente) }} · {{ c.fechaCita | date: 'dd/MM/yyyy' }} a las
+        {{ paciente(c.idPaciente) }} · {{ c.fechaCita | date: 'dd/MM/yyyy' : 'UTC' }} a las
         {{ c.horaCita.slice(0, 5) }}.<br />El turno quedará libre y el registro se conservará.
       </p>
       <div class="d-flex gap-2">
@@ -269,6 +357,110 @@
         >
           Conservar cita
         </button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (citaAtender; as cita) {
+  <div class="modal-backdrop-local" (click)="cerrarAtencion()">
+    <section
+      class="confirm-dialog form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="atencion-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">REGISTRO CLÍNICO · CITA #{{ cita.idCita }}</span>
+          <h2 id="atencion-title">Registrar atención</h2>
+        </div>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          (click)="cerrarAtencion()"
+          [disabled]="guardando"
+        >
+          Cerrar
+        </button>
+      </div>
+      <div class="panel-body">
+        <div class="patient-appointment-summary">
+          <strong>{{ paciente(cita.idPaciente) }}</strong>
+          <span
+            >DNI {{ pacienteDocumento(cita.idPaciente) }} ·
+            {{ cita.fechaCita | date: 'dd/MM/yyyy' : 'UTC' }} ·
+            {{ cita.horaCita.slice(0, 5) }}</span
+          >
+          <span
+            >{{ cita.modalidad || 'Presencial' }} ·
+            {{ cita.motivoConsulta || 'Sin motivo indicado' }}</span
+          >
+        </div>
+        <form [formGroup]="atencionForm" (ngSubmit)="guardarAtencion()" novalidate>
+          <fieldset [disabled]="guardando">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="medico-signos" class="form-label">Signos vitales</label>
+                <input
+                  id="medico-signos"
+                  class="form-control"
+                  formControlName="signosVitales"
+                  maxlength="255"
+                  placeholder="Presión, temperatura, pulso…"
+                />
+                <app-field-error [control]="atencionForm.controls.signosVitales" />
+              </div>
+              <div class="col-12">
+                <label for="medico-diagnostico" class="form-label">Diagnóstico *</label>
+                <textarea
+                  id="medico-diagnostico"
+                  class="form-control"
+                  formControlName="diagnostico"
+                  rows="3"
+                  maxlength="10000"
+                ></textarea>
+                <app-field-error [control]="atencionForm.controls.diagnostico" />
+              </div>
+              <div class="col-md-6">
+                <label for="medico-tratamiento" class="form-label">Tratamiento / receta</label>
+                <textarea
+                  id="medico-tratamiento"
+                  class="form-control"
+                  formControlName="tratamientoReceta"
+                  rows="3"
+                  maxlength="10000"
+                ></textarea>
+                <app-field-error [control]="atencionForm.controls.tratamientoReceta" />
+              </div>
+              <div class="col-md-6">
+                <label for="medico-observaciones" class="form-label">Observaciones</label>
+                <textarea
+                  id="medico-observaciones"
+                  class="form-control"
+                  formControlName="observaciones"
+                  rows="3"
+                  maxlength="10000"
+                ></textarea>
+                <app-field-error [control]="atencionForm.controls.observaciones" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" [disabled]="guardando">
+                {{ guardando ? 'Guardando…' : 'Guardar atención' }}
+              </button>
+              <button
+                class="btn btn-outline-secondary"
+                type="button"
+                (click)="cerrarAtencion()"
+                [disabled]="guardando"
+              >
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
       </div>
     </section>
   </div>

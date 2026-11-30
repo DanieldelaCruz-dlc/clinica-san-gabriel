@@ -13,6 +13,39 @@
   <div class="alert alert-success" role="status">{{ exito }}</div>
 }
 
+<section class="users-kpi-grid" aria-label="Resumen de cuentas">
+  <article class="users-kpi-card users-kpi-highlight">
+    <span class="users-kpi-icon" aria-hidden="true">✓</span>
+    <span>Usuarios activos</span>
+    <strong>{{ usuariosActivos }}</strong>
+  </article>
+  <article class="users-kpi-card">
+    <span class="users-kpi-icon" aria-hidden="true">↺</span>
+    <span>En papelera</span>
+    <strong>{{ papelera.length }}</strong>
+  </article>
+  <article class="users-kpi-card">
+    <span class="users-kpi-icon" aria-hidden="true">A</span>
+    <span>Administradores</span>
+    <strong>{{ contarRol('ADMIN') }}</strong>
+  </article>
+  <article class="users-kpi-card">
+    <span class="users-kpi-icon" aria-hidden="true">+</span>
+    <span>Médicos</span>
+    <strong>{{ contarRol('MEDICO') }}</strong>
+  </article>
+  <article class="users-kpi-card">
+    <span class="users-kpi-icon" aria-hidden="true">R</span>
+    <span>Recepción</span>
+    <strong>{{ contarRol('RECEPCION') }}</strong>
+  </article>
+  <article class="users-kpi-card">
+    <span class="users-kpi-icon" aria-hidden="true">P</span>
+    <span>Pacientes</span>
+    <strong>{{ contarRol('PACIENTE') }}</strong>
+  </article>
+</section>
+
 <section class="panel">
   <div class="user-tabs" role="tablist" aria-label="Listas de usuarios">
     <button

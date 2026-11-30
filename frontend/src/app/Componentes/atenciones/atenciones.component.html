@@ -8,87 +8,114 @@
 </section>
 <app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
 @if (abierto) {
-  <section class="panel">
-    <div class="panel-header">
-      <h2>{{ editando === null ? 'Registrar atención' : 'Editar atención #' + editando }}</h2>
-      <span class="section-note">Una atención por cita</span>
-    </div>
-    <div class="panel-body">
-      <p class="required-note">Los campos con * son obligatorios.</p>
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <fieldset [disabled]="guardando">
-          <div class="row g-3">
-            <div class="col-12">
-              <label for="idCita" class="form-label">Cita *</label
-              ><select id="idCita" class="form-select" formControlName="idCita">
-                <option [ngValue]="0">Selecciona la cita del paciente</option>
-                <option *ngFor="let c of disponibles" [ngValue]="c.idCita">
-                  {{ etiqueta(c) }}
-                </option></select
-              ><app-field-error [control]="form.controls.idCita" />
-              @if (!disponibles.length) {
-                <small class="text-secondary"
-                  >No hay citas pendientes o confirmadas. Registra una cita desde la agenda.</small
-                >
-              }
-              @if (editando) {
-                <small class="text-secondary">La cita vinculada se conserva al editar.</small>
-              }
+  <div class="modal-backdrop-local" (click)="!guardando && cancelar()">
+    <section
+      class="panel form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="atencion-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="panel-header">
+        <div>
+          <h2 id="atencion-form-title">
+            {{ editando === null ? 'Registrar atención' : 'Editar atención #' + editando }}
+          </h2>
+          <span class="section-note">Una atención por cita</span>
+        </div>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          (click)="cancelar()"
+          [disabled]="guardando"
+        >
+          Cerrar
+        </button>
+      </div>
+      <div class="panel-body">
+        <p class="required-note">Los campos con * son obligatorios.</p>
+        @if (error) {
+          <div class="alert alert-danger" role="alert">{{ error }}</div>
+        }
+        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <fieldset [disabled]="guardando">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="idCita" class="form-label">Cita *</label
+                ><select id="idCita" class="form-select" formControlName="idCita">
+                  <option [ngValue]="0">Selecciona la cita del paciente</option>
+                  <option *ngFor="let c of disponibles" [ngValue]="c.idCita">
+                    {{ etiqueta(c) }}
+                  </option></select
+                ><app-field-error [control]="form.controls.idCita" />
+                @if (!disponibles.length) {
+                  <small class="text-secondary"
+                    >No hay citas pendientes o confirmadas. Registra una cita desde la
+                    agenda.</small
+                  >
+                }
+                @if (editando) {
+                  <small class="text-secondary">La cita vinculada se conserva al editar.</small>
+                }
+              </div>
+              <div class="col-12">
+                <label for="signosVitales" class="form-label">Signos vitales</label
+                ><input
+                  id="signosVitales"
+                  class="form-control"
+                  formControlName="signosVitales"
+                  maxlength="255"
+                /><app-field-error [control]="form.controls.signosVitales" />
+              </div>
+              <div class="col-12">
+                <label for="diagnostico" class="form-label">Diagnóstico *</label
+                ><textarea
+                  id="diagnostico"
+                  class="form-control"
+                  rows="3"
+                  formControlName="diagnostico"
+                  maxlength="10000"
+                ></textarea
+                ><app-field-error [control]="form.controls.diagnostico" />
+              </div>
+              <div class="col-md-6">
+                <label for="tratamientoReceta" class="form-label">Tratamiento / receta</label
+                ><textarea
+                  id="tratamientoReceta"
+                  class="form-control"
+                  rows="4"
+                  formControlName="tratamientoReceta"
+                  maxlength="10000"
+                ></textarea
+                ><app-field-error [control]="form.controls.tratamientoReceta" />
+              </div>
+              <div class="col-md-6">
+                <label for="observaciones" class="form-label">Observaciones</label
+                ><textarea
+                  id="observaciones"
+                  class="form-control"
+                  rows="4"
+                  formControlName="observaciones"
+                  maxlength="10000"
+                ></textarea
+                ><app-field-error [control]="form.controls.observaciones" />
+              </div>
             </div>
-            <div class="col-12">
-              <label for="signosVitales" class="form-label">Signos vitales</label
-              ><input
-                id="signosVitales"
-                class="form-control"
-                formControlName="signosVitales"
-                maxlength="255"
-              /><app-field-error [control]="form.controls.signosVitales" />
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">
+                {{ guardando ? 'Guardando…' : 'Guardar atención' }}</button><button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="cancelar()"
+              >
+                Cancelar
+              </button>
             </div>
-            <div class="col-12">
-              <label for="diagnostico" class="form-label">Diagnóstico *</label
-              ><textarea
-                id="diagnostico"
-                class="form-control"
-                rows="3"
-                formControlName="diagnostico"
-                maxlength="10000"
-              ></textarea
-              ><app-field-error [control]="form.controls.diagnostico" />
-            </div>
-            <div class="col-md-6">
-              <label for="tratamientoReceta" class="form-label">Tratamiento / receta</label
-              ><textarea
-                id="tratamientoReceta"
-                class="form-control"
-                rows="4"
-                formControlName="tratamientoReceta"
-                maxlength="10000"
-              ></textarea
-              ><app-field-error [control]="form.controls.tratamientoReceta" />
-            </div>
-            <div class="col-md-6">
-              <label for="observaciones" class="form-label">Observaciones</label
-              ><textarea
-                id="observaciones"
-                class="form-control"
-                rows="4"
-                formControlName="observaciones"
-                maxlength="10000"
-              ></textarea
-              ><app-field-error [control]="form.controls.observaciones" />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button class="btn btn-primary" type="submit">
-              {{ guardando ? 'Guardando…' : 'Guardar atención' }}</button
-            ><button type="button" class="btn btn-outline-secondary" (click)="cancelar()">
-              Cancelar
-            </button>
-          </div>
-        </fieldset>
-      </form>
-    </div>
-  </section>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </div>
 }
 @if (detalle; as a) {
   <section class="panel">

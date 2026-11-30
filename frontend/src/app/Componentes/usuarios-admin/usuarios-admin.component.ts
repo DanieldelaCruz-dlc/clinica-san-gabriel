@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../Servicios/auth.service';
 import { AdminUsuarioService } from '../../Servicios/admin-usuario.service';
 import { FiltroRol, UsuarioAdmin } from '../../modelos/usuario-admin';
@@ -37,7 +37,15 @@ export class UsuariosAdminComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.cargarActivos();
+    this.cargarTodo();
+  }
+
+  get usuariosActivos(): number {
+    return this.usuarios.filter((usuario) => usuario.estado === true).length;
+  }
+
+  contarRol(rol: Rol): number {
+    return this.usuarios.filter((usuario) => usuario.estado === true && usuario.rol === rol).length;
   }
 
   get usuariosFiltrados(): UsuarioAdmin[] {
@@ -80,6 +88,23 @@ export class UsuariosAdminComponent implements OnInit {
       .pipe(finalize(() => (this.cargando = false)))
       .subscribe({
         next: (usuarios) => (this.usuarios = usuarios),
+        error: (error) => (this.error = mensajeError(error)),
+      });
+  }
+
+  cargarTodo(): void {
+    this.cargando = true;
+    this.error = '';
+    forkJoin({
+      activos: this.service.listarActivos(),
+      papelera: this.service.listarPapelera(),
+    })
+      .pipe(finalize(() => (this.cargando = false)))
+      .subscribe({
+        next: ({ activos, papelera }) => {
+          this.usuarios = activos;
+          this.papelera = papelera;
+        },
         error: (error) => (this.error = mensajeError(error)),
       });
   }
@@ -152,8 +177,7 @@ export class UsuariosAdminComponent implements OnInit {
         next: (respuesta) => {
           this.confirmacion = null;
           this.exito = respuesta.mensaje;
-          this.cargarActivos();
-          this.cargarPapelera();
+          this.cargarTodo();
         },
         error: (error) => (this.error = mensajeError(error)),
       });
@@ -170,8 +194,7 @@ export class UsuariosAdminComponent implements OnInit {
       .subscribe({
         next: (respuesta) => {
           this.exito = respuesta.mensaje;
-          this.cargarActivos();
-          this.cargarPapelera();
+          this.cargarTodo();
         },
         error: (error) => (this.error = mensajeError(error)),
       });

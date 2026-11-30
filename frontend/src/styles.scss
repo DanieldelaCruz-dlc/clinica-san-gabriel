@@ -1,4 +1,6 @@
 @use './app/Componentes/login/login-theme';
+@use './styles/intranet';
+@use './styles/portal-paciente';
 
 :root {
   --sg-green: #0d8a6a;

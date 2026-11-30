@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, inicioPorRolGuard } from './core/auth.guard';
 import { MenuComponent } from './Componentes/menu/menu.component';
+
 export const routes: Routes = [
   {
     path: 'login',
@@ -71,29 +72,60 @@ export const routes: Routes = [
       {
         path: 'portal-paciente',
         canActivate: [authGuard],
-        data: { roles: ['PACIENTE'], portalVista: 'citas' },
-        loadComponent: () =>
-          import('./Componentes/portal-paciente/portal-paciente.component').then(
-            (m) => m.PortalPacienteComponent,
-          ),
+        data: { roles: ['PACIENTE'] },
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            data: { portalVista: 'inicio' },
+            loadComponent: () =>
+              import('./Componentes/portal-paciente/portal-paciente.component').then(
+                (m) => m.PortalPacienteComponent,
+              ),
+          },
+          {
+            path: 'mis-citas',
+            data: { portalVista: 'citas' },
+            loadComponent: () =>
+              import('./Componentes/portal-paciente/portal-paciente.component').then(
+                (m) => m.PortalPacienteComponent,
+              ),
+          },
+          {
+            path: 'atenciones',
+            data: { portalVista: 'atenciones' },
+            loadComponent: () =>
+              import('./Componentes/portal-paciente/portal-paciente.component').then(
+                (m) => m.PortalPacienteComponent,
+              ),
+          },
+          {
+            path: 'reservar',
+            data: { portalVista: 'reservar' },
+            loadComponent: () =>
+              import('./Componentes/portal-paciente/portal-paciente.component').then(
+                (m) => m.PortalPacienteComponent,
+              ),
+          },
+          {
+            path: 'perfil',
+            data: { portalVista: 'perfil' },
+            loadComponent: () =>
+              import('./Componentes/portal-paciente/portal-paciente.component').then(
+                (m) => m.PortalPacienteComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'reservar-cita',
-        canActivate: [authGuard],
-        data: { roles: ['PACIENTE'], portalVista: 'reservar' },
-        loadComponent: () =>
-          import('./Componentes/portal-paciente/portal-paciente.component').then(
-            (m) => m.PortalPacienteComponent,
-          ),
+        pathMatch: 'full',
+        redirectTo: '/portal-paciente/reservar',
       },
       {
         path: 'mi-perfil',
-        canActivate: [authGuard],
-        data: { roles: ['PACIENTE'], portalVista: 'perfil' },
-        loadComponent: () =>
-          import('./Componentes/portal-paciente/portal-paciente.component').then(
-            (m) => m.PortalPacienteComponent,
-          ),
+        pathMatch: 'full',
+        redirectTo: '/portal-paciente/perfil',
       },
       {
         path: 'sin-permiso',

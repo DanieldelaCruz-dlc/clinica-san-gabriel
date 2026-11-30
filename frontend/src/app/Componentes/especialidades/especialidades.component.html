@@ -12,56 +12,82 @@
 </section>
 <app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
 @if (abierto && puedeEditar) {
-  <section class="panel">
-    <div class="panel-header">
-      <h2>{{ editando === null ? 'Registrar especialidad' : 'Editar especialidad' }}</h2>
-      <span class="section-note">{{ editando ? 'ID ' + editando : 'Nuevo registro' }}</span>
-    </div>
-    <div class="panel-body">
-      <p class="required-note">Los campos con * son obligatorios.</p>
-      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-        <fieldset [disabled]="guardando">
-          <div class="row g-3">
-            <div class="col-12 col-md-6">
-              <label for="nombre" class="form-label">Nombre *</label
-              ><input
-                id="nombre"
-                class="form-control"
-                type="text"
-                formControlName="nombre"
-                maxlength="100"
-              /><app-field-error [control]="form.controls.nombre" />
+  <div class="modal-backdrop-local" (click)="!guardando && cancelar()">
+    <section
+      class="panel form-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="especialidad-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="panel-header">
+        <div>
+          <h2 id="especialidad-form-title">
+            {{ editando === null ? 'Registrar especialidad' : 'Editar especialidad' }}
+          </h2>
+          <span class="section-note">{{ editando ? 'ID ' + editando : 'Nuevo registro' }}</span>
+        </div>
+        <button
+          class="btn btn-sm btn-outline-secondary"
+          type="button"
+          (click)="cancelar()"
+          [disabled]="guardando"
+        >
+          Cerrar
+        </button>
+      </div>
+      <div class="panel-body">
+        <p class="required-note">Los campos con * son obligatorios.</p>
+        @if (error) {
+          <div class="alert alert-danger" role="alert">{{ error }}</div>
+        }
+        <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+          <fieldset [disabled]="guardando">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label for="nombre" class="form-label">Nombre *</label
+                ><input
+                  id="nombre"
+                  class="form-control"
+                  type="text"
+                  formControlName="nombre"
+                  maxlength="100"
+                /><app-field-error [control]="form.controls.nombre" />
+              </div>
+              <div class="col-12 col-md-6">
+                <label for="estado" class="form-label">Estado</label
+                ><select id="estado" class="form-select" formControlName="estado">
+                  <option [ngValue]="true">Activo</option>
+                  <option [ngValue]="false">Inactivo</option></select
+                ><app-field-error [control]="form.controls.estado" />
+              </div>
+              <div class="col-12">
+                <label for="descripcion" class="form-label">Descripción</label
+                ><textarea
+                  id="descripcion"
+                  class="form-control"
+                  formControlName="descripcion"
+                  rows="3"
+                  maxlength="255"
+                ></textarea
+                ><app-field-error [control]="form.controls.descripcion" />
+              </div>
             </div>
-            <div class="col-12 col-md-6">
-              <label for="estado" class="form-label">Estado</label
-              ><select id="estado" class="form-select" formControlName="estado">
-                <option [ngValue]="true">Activo</option>
-                <option [ngValue]="false">Inactivo</option></select
-              ><app-field-error [control]="form.controls.estado" />
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                {{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button><button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="cancelar()"
+              >
+                Cancelar
+              </button>
             </div>
-            <div class="col-12">
-              <label for="descripcion" class="form-label">Descripción</label
-              ><textarea
-                id="descripcion"
-                class="form-control"
-                formControlName="descripcion"
-                rows="3"
-                maxlength="255"
-              ></textarea
-              ><app-field-error [control]="form.controls.descripcion" />
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">
-              {{ guardando ? 'Guardando…' : 'Guardar cambios' }}</button
-            ><button type="button" class="btn btn-outline-secondary" (click)="cancelar()">
-              Cancelar
-            </button>
-          </div>
-        </fieldset>
-      </form>
-    </div>
-  </section>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </div>
 }
 <section class="panel">
   <div class="panel-header">
@@ -154,8 +180,7 @@
       </p>
       <div class="d-flex gap-2">
         <button class="btn btn-danger" (click)="confirmarEliminar()" [disabled]="guardando">
-          {{ guardando ? 'Eliminando…' : 'Confirmar eliminación' }}</button
-        ><button
+          {{ guardando ? 'Eliminando…' : 'Confirmar eliminación' }}</button><button
           class="btn btn-outline-secondary"
           (click)="porEliminar = null"
           [disabled]="guardando"

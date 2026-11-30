@@ -1,176 +1,779 @@
-<section class="portal-welcome">
-  <div>
-    <span class="eyebrow">PORTAL DEL PACIENTE</span>
-    <h1>{{ vista === 'perfil' ? 'Mi perfil' : vista === 'reservar' ? 'Reservar una cita' : 'Hola, ' + nombreCompleto }}</h1>
-    <p>
-      @if (vista === 'citas') {
-        Aquí puedes revisar tus citas médicas y organizar tu próxima atención.
-      } @else if (vista === 'reservar') {
-        Elige la especialidad, el profesional y el horario que mejor te convenga.
-      } @else {
-        Revisa tus datos registrados en Clínica San Gabriel.
-      }
-    </p>
-    <span class="patient-document">
-      {{ perfil()?.tipoDocumento || 'Documento' }} · {{ perfil()?.numeroDocumento || perfil()?.username }}
-    </span>
-  </div>
-  @if (vista === 'citas') {
-    <a class="btn btn-primary" routerLink="/reservar-cita">+ Reservar nueva cita</a>
-  }
-</section>
-
-<nav class="portal-tabs" aria-label="Opciones del portal">
-  <a routerLink="/portal-paciente" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }">Mis citas</a>
-  <a routerLink="/reservar-cita" routerLinkActive="selected">Reservar cita</a>
-  <a routerLink="/mi-perfil" routerLinkActive="selected">Mi perfil</a>
-</nav>
-
-<app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
-
-@if (vista === 'citas') {
-  <section class="panel">
-    <div class="panel-header">
-      <div>
-        <h2>Mis citas médicas</h2>
-        <p class="section-note mb-0">Próximas atenciones e historial de citas.</p>
-      </div>
-      <button class="btn btn-outline-primary" type="button" (click)="cargarCitas()" [disabled]="cargando">
-        Actualizar
-      </button>
+<div class="patient-portal">
+  <header class="portal-heading">
+    <div>
+      <span class="portal-eyebrow">PORTAL DEL PACIENTE</span>
+      <h1>
+        @switch (vista) {
+          @case ('inicio') {
+            Hola, {{ nombreCompleto }}
+          }
+          @case ('citas') {
+            Mis citas programadas
+          }
+          @case ('atenciones') {
+            Atenciones y recetas
+          }
+          @case ('reservar') {
+            Agendar una cita
+          }
+          @case ('perfil') {
+            Mi perfil de paciente
+          }
+        }
+      </h1>
+      <p>
+        @switch (vista) {
+          @case ('inicio') {
+            Gestiona tus citas y mantén tu salud al día, en un solo lugar.
+          }
+          @case ('citas') {
+            Revisa tus próximas citas y el historial de atenciones solicitadas.
+          }
+          @case ('atenciones') {
+            Consulta las indicaciones y los tratamientos de tus atenciones.
+          }
+          @case ('reservar') {
+            Te acompañamos paso a paso para encontrar el horario adecuado.
+          }
+          @case ('perfil') {
+            Revisa tus datos de contacto y la información de tu ficha.
+          }
+        }
+      </p>
     </div>
-    @if (citas.length) {
-      <div class="appointment-list">
-        @for (cita of citas; track cita.idCita) {
-          <article class="appointment-card">
-            <div class="appointment-date">
-              <span>{{ cita.fechaCita | date: 'MMM' }}</span>
-              <strong>{{ cita.fechaCita | date: 'dd' }}</strong>
-              <small>{{ cita.horaCita.slice(0, 5) }}</small>
-            </div>
-            <div class="appointment-info">
-              <strong>{{ cita.especialidad }}</strong>
-              <span>{{ cita.medico }}</span>
-              <small>{{ cita.motivoConsulta || 'Consulta médica' }}</small>
-            </div>
-            <div class="appointment-actions">
-              <span class="tag" [ngClass]="cita.estado">{{ cita.estado }}</span>
-              @if (cita.estado === 'PENDIENTE') {
-                <button class="btn btn-sm btn-outline-danger" (click)="porCancelar = cita" [disabled]="guardando">
-                  Cancelar
+    @if (vista === 'inicio') {
+      <span class="portal-doc-chip">
+        {{ perfilPaciente?.tipoDocumento || perfilSesion()?.tipoDocumento || 'Documento' }}
+        ·
+        {{
+          perfilPaciente?.numeroDocumento ||
+            perfilSesion()?.numeroDocumento ||
+            perfilSesion()?.username
+        }}
+      </span>
+    }
+  </header>
+
+  <app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
+
+  @if (vista === 'inicio') {
+    <a class="portal-hero portal-hero-primary" routerLink="/portal-paciente/reservar">
+      <span class="hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M24 7v34M7 24h34" /></svg>
+      </span>
+      <span>
+        <small>AGENDA TU PRÓXIMA ATENCIÓN</small>
+        <strong>Agendar cita virtual o presencial</strong>
+        <span>Elige especialidad, profesional y horario.</span>
+      </span>
+      <span class="hero-arrow" aria-hidden="true">›</span>
+    </a>
+
+    <section class="portal-section">
+      <div class="portal-section-heading">
+        <div>
+          <span class="portal-eyebrow">TU ACTIVIDAD</span>
+          <h2>Citas</h2>
+        </div>
+        <a routerLink="/portal-paciente/mis-citas">Ver todas <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="portal-action-grid">
+        <a class="portal-action-card" routerLink="/portal-paciente/mis-citas">
+          <span class="action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13H4V6a1 1 0 0 1 1-1Z" />
+            </svg>
+          </span>
+          <span class="action-copy"
+            ><strong>Citas programadas</strong><small>Próximas atenciones en agenda</small></span
+          >
+          <span class="action-count">{{ citasProgramadas.length }}</span><span class="action-arrow"
+            >›</span
+          >
+        </a>
+        <a class="portal-action-card" routerLink="/portal-paciente/atenciones">
+          <span class="action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" /></svg>
+          </span>
+          <span class="action-copy"
+            ><strong>Atenciones realizadas</strong
+            ><small>Diagnósticos e indicaciones médicas</small></span
+          >
+          <span class="action-count">{{ atenciones.length }}</span><span class="action-arrow"
+            >›</span
+          >
+        </a>
+        <a class="portal-action-card" routerLink="/portal-paciente/mis-citas">
+          <span class="action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h3" /></svg>
+          </span>
+          <span class="action-copy"
+            ><strong>Citas pendientes e historial</strong
+            ><small>Consulta solicitudes y citas anteriores</small></span
+          >
+          <span class="action-arrow">›</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="portal-section">
+      <div class="portal-section-heading">
+        <div>
+          <span class="portal-eyebrow">INFORMACIÓN PERSONAL</span>
+          <h2>Órdenes médicas y salud</h2>
+        </div>
+      </div>
+      <div class="portal-action-grid">
+        <a class="portal-action-card" routerLink="/portal-paciente/atenciones">
+          <span class="action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 4h8v3a4 4 0 0 1-8 0V4ZM6 4h12M12 11v9m-4 0h8" />
+            </svg>
+          </span>
+          <span class="action-copy"
+            ><strong>Recetas e indicaciones</strong
+            ><small>Tratamientos emitidos por tus médicos</small></span
+          >
+          <span class="action-arrow">›</span>
+        </a>
+        <a class="portal-action-card" routerLink="/portal-paciente/perfil">
+          <span class="action-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="3" />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </span>
+          <span class="action-copy"
+            ><strong>Mi perfil de paciente</strong><small>Datos personales y contacto</small></span
+          >
+          <span class="action-arrow">›</span>
+        </a>
+      </div>
+    </section>
+
+    <a class="portal-hero portal-hero-forest" routerLink="/portal-paciente/reservar">
+      <span class="hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M24 7v34M7 24h34" /></svg>
+      </span>
+      <span
+        ><small>ATENCIÓN PRESENCIAL</small><strong>Agendar cita en la clínica</strong
+        ><span>Te esperamos en nuestra sede principal.</span></span
+      >
+      <span class="hero-arrow" aria-hidden="true">›</span>
+    </a>
+  }
+
+  @if (vista === 'citas') {
+    <section class="portal-panel">
+      <div class="portal-panel-heading">
+        <div>
+          <h2>Tu agenda médica</h2>
+          <p>Elige una vista para consultar tus citas.</p>
+        </div>
+        <button class="portal-refresh" type="button" (click)="cargarCitas()" [disabled]="cargando">
+          Actualizar
+        </button>
+      </div>
+      <div class="portal-filter-tabs" role="tablist" aria-label="Filtrar citas">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="filtroCitas === 'proximas'"
+          [class.selected]="filtroCitas === 'proximas'"
+          (click)="filtroCitas = 'proximas'"
+        >
+          Próximas <span>{{ citasProgramadas.length }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="filtroCitas === 'historial'"
+          [class.selected]="filtroCitas === 'historial'"
+          (click)="filtroCitas = 'historial'"
+        >
+          Historial
+        </button>
+      </div>
+      @if (citasFiltradas.length) {
+        <div class="appointment-list">
+          @for (cita of citasFiltradas; track cita.idCita) {
+            <article class="appointment-card">
+              <div class="appointment-date">
+                <span>{{ cita.fechaCita | date: 'MMM' : 'UTC' }}</span>
+                <strong>{{ cita.fechaCita | date: 'dd' : 'UTC' }}</strong>
+                <small>{{ cita.fechaCita | date: 'yyyy' : 'UTC' }}</small>
+              </div>
+              <div class="appointment-info">
+                <div class="appointment-title">
+                  <strong>{{ cita.nombreEspecialidad }}</strong><span
+                    class="status-badge"
+                    [ngClass]="cita.estado"
+                    >{{ cita.estado }}</span
+                  >
+                </div>
+                <span>{{ cita.nombreMedico }} · CMP {{ cita.cmpMedico }}</span>
+                <small
+                  >{{ cita.fechaCita | date: 'EEEE, d MMMM' : 'UTC' }} ·
+                  {{ cita.horaCita.slice(0, 5) }} · {{ cita.modalidad }}</small
+                >
+                @if (cita.motivoConsulta) {
+                  <small>Motivo: {{ cita.motivoConsulta }}</small>
+                }
+              </div>
+              @if (esCancelable(cita)) {
+                <button
+                  class="cancel-link"
+                  type="button"
+                  (click)="porCancelar = cita"
+                  [disabled]="guardando"
+                >
+                  Cancelar cita
                 </button>
               }
-            </div>
-          </article>
-        }
-      </div>
-    } @else if (!cargando && !error) {
-      <div class="empty-state">
-        <span class="empty-icon">✚</span>
-        <h2>Aún no tienes citas</h2>
-        <p>Reserva tu primera atención y estaremos listos para recibirte.</p>
-        @if (puedeReservar) {
-          <a class="btn btn-primary" routerLink="/reservar-cita">Reservar nueva cita</a>
-        } @else {
-          <p class="section-note">Para asociar tu documento a una ficha clínica, contacta con admisión.</p>
-        }
-      </div>
-    }
-  </section>
-}
-
-@if (vista === 'reservar') {
-  <section class="panel">
-    <div class="panel-header"><h2>Detalles de tu atención</h2></div>
-    <div class="panel-body">
-      @if (!puedeReservar) {
-        <div class="alert alert-warning mb-0">
-          La reserva en línea requiere una ficha asociada a un D.N.I. de 8 dígitos. Contacta con admisión para validar tus datos.
+            </article>
+          }
         </div>
-      } @else {
-        <form [formGroup]="form" (ngSubmit)="reservar()" novalidate>
-          <fieldset [disabled]="guardando">
-            <div class="booking-grid">
-              <div>
-                <label class="form-label" for="especialidad-paciente">Especialidad *</label>
-                <select
-                  id="especialidad-paciente"
-                  class="form-select"
-                  formControlName="idEspecialidad"
-                  (change)="cambiarEspecialidad()"
-                >
-                  <option [ngValue]="0">Selecciona una especialidad</option>
-                  @for (especialidad of especialidades; track especialidad.idEspecialidad) {
-                    <option [ngValue]="especialidad.idEspecialidad">{{ especialidad.nombre }}</option>
-                  }
-                </select>
-                <app-field-error [control]="form.controls.idEspecialidad" />
-              </div>
-              <div>
-                <label class="form-label" for="medico-paciente">Médico *</label>
-                <select id="medico-paciente" class="form-select" formControlName="idMedico">
-                  <option [ngValue]="0">Selecciona un médico</option>
-                  @for (medico of medicos; track medico.idMedico) {
-                    <option [ngValue]="medico.idMedico">Dr(a). {{ medico.nombres }} {{ medico.apellidos }} · CMP {{ medico.cmp }}</option>
-                  }
-                </select>
-                <app-field-error [control]="form.controls.idMedico" />
-              </div>
-              <div>
-                <label class="form-label" for="fecha-paciente">Fecha *</label>
-                <input id="fecha-paciente" class="form-control" type="date" [min]="hoy" formControlName="fechaCita" />
-                <app-field-error [control]="form.controls.fechaCita" />
-              </div>
-              <div>
-                <label class="form-label" for="hora-paciente">Hora *</label>
-                <input id="hora-paciente" class="form-control" type="time" formControlName="horaCita" />
-                <app-field-error [control]="form.controls.horaCita" />
-              </div>
-              <div class="booking-wide">
-                <label class="form-label" for="motivo-paciente">Motivo de consulta</label>
-                <textarea id="motivo-paciente" class="form-control" rows="3" maxlength="255" formControlName="motivoConsulta"></textarea>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit">{{ guardando ? 'Reservando…' : 'Confirmar reserva' }}</button>
-              <a class="btn btn-outline-secondary" routerLink="/portal-paciente">Volver a mis citas</a>
-            </div>
-          </fieldset>
-        </form>
+      } @else if (!cargando && !error) {
+        <div class="portal-empty">
+          <span class="empty-illustration" aria-hidden="true"
+            ><svg viewBox="0 0 64 64">
+              <path d="M17 11h30a4 4 0 0 1 4 4v38H13V15a4 4 0 0 1 4-4Zm5 10h20M22 30h20M22 40h12" />
+              <path d="M48 43h10m-5-5v10" /></svg
+          ></span>
+          <h3>No tenemos citas que mostrar por ahora</h3>
+          <p>Cuando reserves una atención, aparecerá aquí.</p>
+          <a class="portal-button" routerLink="/portal-paciente/reservar">Agendar cita</a>
+        </div>
       }
-    </div>
-  </section>
-}
+    </section>
+  }
 
-@if (vista === 'perfil') {
-  <section class="panel">
-    <div class="panel-header"><h2>Datos personales</h2></div>
-    <div class="profile-grid">
-      <div><span>Nombre completo</span><strong>{{ nombreCompleto }}</strong></div>
-      <div><span>Documento</span><strong>{{ perfil()?.tipoDocumento || 'D.N.I.' }} · {{ perfil()?.numeroDocumento || perfil()?.username }}</strong></div>
-      <div><span>Correo electrónico</span><strong>{{ perfil()?.correo || 'No registrado' }}</strong></div>
-      <div><span>Celular</span><strong>{{ perfil()?.telefono || 'No registrado' }}</strong></div>
-    </div>
-  </section>
+  @if (vista === 'atenciones') {
+    <section class="portal-panel">
+      <div class="portal-panel-heading">
+        <div>
+          <h2>Atenciones y recetas</h2>
+          <p>Tu historial médico, tratamientos e indicaciones.</p>
+        </div>
+        <button
+          class="portal-refresh"
+          type="button"
+          (click)="cargarAtenciones()"
+          [disabled]="cargando"
+        >
+          Actualizar
+        </button>
+      </div>
+      @if (atenciones.length) {
+        <div class="medical-history">
+          @for (atencion of atenciones; track atencion.idAtencion) {
+            <article class="history-card">
+              <div class="history-date">
+                @if (atencion.fechaAtencion) {
+                  <strong>{{ atencion.fechaAtencion | date: 'dd' }}</strong>
+                  <span>{{ atencion.fechaAtencion | date: 'MMM yyyy' }}</span>
+                } @else {
+                  <strong>—</strong><span>Fecha no disponible</span>
+                }
+              </div>
+              <div class="history-content">
+                <div class="history-title">
+                  <div>
+                    <span class="portal-eyebrow">{{ atencion.especialidad }}</span>
+                    <h3>{{ atencion.medicoTratante }}</h3>
+                  </div>
+                  <small>CMP {{ atencion.cmpMedico }}</small>
+                </div>
+                <div class="history-detail-grid">
+                  <div>
+                    <span>Diagnóstico</span>
+                    <p>{{ atencion.diagnostico || 'No registrado' }}</p>
+                  </div>
+                  <div>
+                    <span>Signos vitales</span>
+                    <p>{{ atencion.signosVitales || 'No registrados' }}</p>
+                  </div>
+                  <div>
+                    <span>Tratamiento / receta</span>
+                    <p>{{ atencion.tratamientoReceta || 'Sin indicaciones registradas' }}</p>
+                  </div>
+                  @if (atencion.observaciones) {
+                    <div>
+                      <span>Observaciones</span>
+                      <p>{{ atencion.observaciones }}</p>
+                    </div>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      } @else if (!cargando && !error) {
+        <div class="portal-empty">
+          <span class="empty-illustration" aria-hidden="true"
+            ><svg viewBox="0 0 64 64">
+              <path d="M17 9h30a4 4 0 0 1 4 4v42H13V13a4 4 0 0 1 4-4Zm7 12h16M24 31h16M24 40h10" />
+              <path d="M40 46h14m-7-7v14" /></svg
+          ></span>
+          <h3>Aún no hay atenciones registradas</h3>
+          <p>Las recetas e indicaciones aparecerán aquí después de tu consulta.</p>
+          <a class="portal-button" routerLink="/portal-paciente/mis-citas">Ver mis citas</a>
+        </div>
+      }
+    </section>
+  }
+
+  @if (vista === 'reservar') {
+    @if (reservaExitosa; as cita) {
+      <section class="booking-success">
+        <span class="success-mark" aria-hidden="true">✓</span>
+        <span class="portal-eyebrow">RESERVA CONFIRMADA</span>
+        <h2>Tu solicitud de cita fue registrada</h2>
+        <p>Guarda el código de tu cita para futuras consultas.</p>
+        <div class="success-code">
+          <span>Código de cita</span><strong>#{{ cita.idCita }}</strong>
+        </div>
+        <p>
+          {{ cita.fechaCita | date: 'EEEE, d MMMM yyyy' : 'UTC' }} ·
+          {{ cita.horaCita.slice(0, 5) }} ·
+          {{ cita.modalidad }}
+        </p>
+        <a class="portal-button" routerLink="/portal-paciente/mis-citas"
+          >Ir a Mis Citas Programadas</a
+        >
+      </section>
+    } @else {
+      <section class="portal-panel booking-panel">
+        <div class="stepper" aria-label="Pasos para reservar una cita">
+          @for (etiqueta of pasos; track etiqueta; let i = $index) {
+            <div
+              class="stepper-step"
+              [class.current]="paso === i + 1"
+              [class.complete]="paso > i + 1"
+            >
+              <span class="step-number">{{ paso > i + 1 ? '✓' : i + 1 }}</span>
+              <small>{{ etiqueta }}</small>
+            </div>
+          }
+        </div>
+
+        @if (!puedeReservar) {
+          <div class="portal-warning">
+            La reserva en línea requiere una ficha asociada a un D.N.I. de 8 dígitos. Contacta con
+            admisión para validar tus datos.
+          </div>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="reservar()" novalidate>
+            @if (paso === 1) {
+              <div class="step-content">
+                <span class="portal-eyebrow">PASO 1 DE 4</span>
+                <h2>¿Qué especialidad necesitas?</h2>
+                <p class="step-description">
+                  Selecciona el área médica para mostrarte profesionales disponibles.
+                </p>
+                <div class="specialty-grid">
+                  @for (especialidad of especialidades; track especialidad.idEspecialidad) {
+                    <button
+                      class="specialty-card"
+                      type="button"
+                      [class.selected]="
+                        form.controls.idEspecialidad.value === especialidad.idEspecialidad
+                      "
+                      (click)="seleccionarEspecialidad(especialidad.idEspecialidad)"
+                    >
+                      <span class="specialty-icon" aria-hidden="true"
+                        ><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /></svg
+                      ></span>
+                      <span
+                        ><strong>{{ especialidad.nombre }}</strong
+                        ><small>{{
+                          especialidad.descripcion || 'Atención médica especializada'
+                        }}</small></span
+                      >
+                      <span class="select-check" aria-hidden="true">{{
+                        form.controls.idEspecialidad.value === especialidad.idEspecialidad
+                          ? '✓'
+                          : '›'
+                      }}</span>
+                    </button>
+                  } @empty {
+                    @if (!cargando) {
+                      <p class="empty-inline">
+                        No hay especialidades activas disponibles en este momento.
+                      </p>
+                    }
+                  }
+                </div>
+                <div class="step-actions">
+                  <button
+                    class="portal-button"
+                    type="button"
+                    [disabled]="!form.controls.idEspecialidad.value || cargando"
+                    (click)="continuarEspecialidad()"
+                  >
+                    {{ cargando ? 'Buscando médicos…' : 'Continuar' }} <span>→</span>
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (paso === 2) {
+              <div class="step-content">
+                <span class="portal-eyebrow">PASO 2 DE 4</span>
+                <h2>Elige a tu médico</h2>
+                @if (especialidadSeleccionada) {
+                  <p class="selected-specialty">
+                    Especialidad seleccionada:
+                    <strong>{{ especialidadSeleccionada.nombre }}</strong>
+                  </p>
+                }
+                <div class="doctor-list">
+                  @for (medico of medicos; track medico.idMedico) {
+                    <button
+                      class="doctor-card"
+                      type="button"
+                      (click)="seleccionarMedico(medico.idMedico)"
+                    >
+                      <span class="doctor-avatar" aria-hidden="true"
+                        >{{ medico.nombres.slice(0, 1) }}{{ medico.apellidos.slice(0, 1) }}</span
+                      >
+                      <span class="doctor-copy"
+                        ><strong>{{ medico.nombreCompleto }}</strong
+                        ><small>CMP {{ medico.cmp }} · {{ medico.especialidad }}</small
+                        ><small>{{ medico.horarioSugerido }}</small
+                        ><span class="modality-tags">
+                          @for (modalidad of medico.modalidadesDisponibles; track modalidad) {
+                            <em>{{ modalidad }}</em>
+                          }
+                        </span></span
+                      >
+                      <span class="action-arrow" aria-hidden="true">›</span>
+                    </button>
+                  } @empty {
+                    @if (!cargando) {
+                      <p class="empty-inline">
+                        No encontramos médicos activos para esta especialidad.
+                      </p>
+                    }
+                  }
+                </div>
+                <div class="step-actions step-actions-split">
+                  <button
+                    class="portal-button-secondary"
+                    type="button"
+                    (click)="volverAlPasoAnterior()"
+                  >
+                    ← Cambiar especialidad
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (paso === 3) {
+              <div class="step-content">
+                <span class="portal-eyebrow">PASO 3 DE 4</span>
+                <h2>Elige modalidad, fecha y hora</h2>
+                <p class="step-description">
+                  La disponibilidad final se confirmará al registrar la solicitud.
+                </p>
+                <fieldset class="modality-picker">
+                  <legend>Modalidad de atención</legend>
+                  <label [class.selected]="form.controls.modalidad.value === 'Presencial'"
+                    ><input type="radio" formControlName="modalidad" value="Presencial" /><span
+                      class="modality-icon"
+                      aria-hidden="true"
+                      >⌖</span
+                    ><span><strong>Presencial</strong><small>En nuestra sede</small></span></label
+                  >
+                  <label [class.selected]="form.controls.modalidad.value === 'Virtual'"
+                    ><input type="radio" formControlName="modalidad" value="Virtual" /><span
+                      class="modality-icon"
+                      aria-hidden="true"
+                      >▣</span
+                    ><span><strong>Virtual</strong><small>Consulta en línea</small></span></label
+                  >
+                </fieldset>
+                <div class="booking-fields">
+                  <div>
+                    <label class="portal-label" for="fecha-paciente">Fecha disponible</label
+                    ><input
+                      id="fecha-paciente"
+                      class="portal-input"
+                      type="date"
+                      [min]="fechaMinima"
+                      formControlName="fechaCita"
+                    /><app-field-error [control]="form.controls.fechaCita" />
+                  </div>
+                  <div class="booking-wide">
+                    <span class="portal-label">Horarios sugeridos</span>
+                    <div class="time-grid">
+                      @for (hora of horarios; track hora) {
+                        <button
+                          type="button"
+                          class="time-slot"
+                          [class.selected]="form.controls.horaCita.value === hora"
+                          (click)="seleccionarHora(hora)"
+                        >
+                          {{ hora }}
+                        </button>
+                      }
+                    </div>
+                    <app-field-error [control]="form.controls.horaCita" />
+                  </div>
+                  <div class="booking-wide">
+                    <label class="portal-label" for="motivo-paciente"
+                      >Motivo de consulta <small>(opcional)</small></label
+                    ><textarea
+                      id="motivo-paciente"
+                      class="portal-input"
+                      rows="3"
+                      maxlength="255"
+                      formControlName="motivoConsulta"
+                      placeholder="Cuéntanos brevemente qué necesitas atender"
+                    ></textarea>
+                  </div>
+                </div>
+                <div class="step-actions step-actions-split">
+                  <button
+                    class="portal-button-secondary"
+                    type="button"
+                    (click)="volverAlPasoAnterior()"
+                  >
+                    ← Elegir otro médico</button
+                  ><button class="portal-button" type="button" (click)="continuarHorario()">
+                    Revisar datos <span>→</span>
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (paso === 4) {
+              <div class="step-content">
+                <span class="portal-eyebrow">PASO 4 DE 4</span>
+                <h2>Verifica los datos de tu cita</h2>
+                <p class="step-description">
+                  Antes de reservar, confirma que la información sea correcta.
+                </p>
+                <div class="booking-summary">
+                  <div>
+                    <span>Especialidad</span><strong>{{ especialidadSeleccionada?.nombre }}</strong>
+                  </div>
+                  <div>
+                    <span>Médico</span><strong>{{ medicoSeleccionado?.nombreCompleto }}</strong>
+                  </div>
+                  <div>
+                    <span>Modalidad</span><strong>{{ form.controls.modalidad.value }}</strong>
+                  </div>
+                  <div>
+                    <span>Fecha y hora</span
+                    ><strong
+                      >{{ form.controls.fechaCita.value | date: 'EEEE, d MMMM yyyy' : 'UTC' }} ·
+                      {{ form.controls.horaCita.value }}</strong
+                    >
+                  </div>
+                  @if (form.controls.motivoConsulta.value) {
+                    <div class="summary-wide">
+                      <span>Motivo</span><strong>{{ form.controls.motivoConsulta.value }}</strong>
+                    </div>
+                  }
+                </div>
+                <div class="consent-row">
+                  <button
+                    class="consent-checkbox"
+                    type="button"
+                    role="checkbox"
+                    [attr.aria-checked]="form.controls.consentimientoAceptado.value"
+                    aria-label="Abrir consentimiento informado"
+                    (click)="abrirConsentimiento()"
+                  >
+                    <span>{{ form.controls.consentimientoAceptado.value ? '✓' : '' }}</span>
+                  </button>
+                  <button class="consent-link" type="button" (click)="abrirConsentimiento()">
+                    {{
+                      form.controls.consentimientoAceptado.value
+                        ? 'Consentimiento informado aceptado'
+                        : 'Leer y aceptar el consentimiento informado'
+                    }}
+                  </button>
+                </div>
+                @if (
+                  form.controls.consentimientoAceptado.touched &&
+                  form.controls.consentimientoAceptado.invalid
+                ) {
+                  <p class="consent-error">
+                    Debes leer y aceptar el consentimiento para continuar.
+                  </p>
+                }
+                <div class="step-actions step-actions-split">
+                  <button
+                    class="portal-button-secondary"
+                    type="button"
+                    (click)="volverAlPasoAnterior()"
+                  >
+                    ← Editar horario</button
+                  ><button
+                    class="portal-button"
+                    type="submit"
+                    [disabled]="!form.controls.consentimientoAceptado.value || guardando"
+                  >
+                    {{ guardando ? 'Reservando…' : 'Reservar cita' }}
+                  </button>
+                </div>
+              </div>
+            }
+          </form>
+        }
+      </section>
+    }
+  }
+
+  @if (vista === 'perfil') {
+    <section class="portal-panel">
+      <div class="portal-panel-heading">
+        <div>
+          <h2>Datos de tu ficha</h2>
+          <p>Si necesitas actualizar algún dato, contacta con admisión.</p>
+        </div>
+        <span class="profile-status">{{ perfilPaciente?.vigencia || 'Activo' }}</span>
+      </div>
+      @if (perfilPaciente) {
+        <div class="profile-grid">
+          <div>
+            <span>Nombre completo</span
+            ><strong>{{ perfilPaciente.nombres }} {{ perfilPaciente.apellidos }}</strong>
+          </div>
+          <div>
+            <span>Documento de identidad</span
+            ><strong
+              >{{ perfilPaciente.tipoDocumento }} · {{ perfilPaciente.numeroDocumento }}</strong
+            >
+          </div>
+          <div>
+            <span>Fecha de nacimiento</span
+            ><strong>{{
+              perfilPaciente.fechaNacimiento
+                ? (perfilPaciente.fechaNacimiento | date: 'dd/MM/yyyy' : 'UTC')
+                : 'No registrada'
+            }}</strong>
+          </div>
+          <div>
+            <span>Correo electrónico</span
+            ><strong>{{ perfilPaciente.correo || 'No registrado' }}</strong>
+          </div>
+          <div>
+            <span>Teléfono</span><strong>{{ perfilPaciente.telefono || 'No registrado' }}</strong>
+          </div>
+          <div>
+            <span>Dirección</span><strong>{{ perfilPaciente.direccion || 'No registrada' }}</strong>
+          </div>
+          <div>
+            <span>Sede de atención</span><strong>{{ perfilPaciente.sede }}</strong>
+          </div>
+          <div>
+            <span>Vigencia</span><strong>{{ perfilPaciente.vigencia }}</strong>
+          </div>
+        </div>
+      } @else if (!cargando && !error) {
+        <div class="portal-empty">
+          <h3>No pudimos cargar tus datos</h3>
+          <button class="portal-button" type="button" (click)="cargarPerfil()">
+            Volver a intentar
+          </button>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+@if (mostrarConsentimiento) {
+  <div class="consent-backdrop" (click)="mostrarConsentimiento = false">
+    <section
+      class="consent-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="consent-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="consent-header">
+        <span class="action-icon" aria-hidden="true">+</span
+        ><button
+          type="button"
+          aria-label="Cerrar consentimiento"
+          (click)="mostrarConsentimiento = false"
+        >
+          ×
+        </button>
+      </div>
+      <h2 id="consent-title">CONSENTIMIENTO INFORMADO DE ATENCIÓN MÉDICA</h2>
+      <div class="consent-copy">
+        <p>
+          Al solicitar una cita en Clínica San Gabriel, confirmo que la información proporcionada es
+          correcta y que deseo recibir atención profesional en la modalidad seleccionada.
+        </p>
+        <h3>Información sobre la atención</h3>
+        <p>
+          Comprendo que durante la consulta el personal de salud podrá solicitar información
+          relacionada con mi estado de salud para orientar la evaluación, el diagnóstico y las
+          recomendaciones clínicas.
+        </p>
+        <h3>Uso de mis datos</h3>
+        <p>
+          Autorizo el tratamiento de mis datos personales y de salud únicamente para gestionar mi
+          cita, brindar atención médica y mantener el registro clínico correspondiente, de acuerdo
+          con las políticas de privacidad aplicables.
+        </p>
+        <h3>Mi decisión</h3>
+        <p>
+          Entiendo que puedo formular preguntas antes de la atención y que aceptar este
+          consentimiento es necesario para enviar la solicitud de cita. La reserva quedará sujeta a
+          la confirmación de disponibilidad por parte de la clínica.
+        </p>
+      </div>
+      <div class="consent-actions">
+        <button
+          class="portal-button-secondary"
+          type="button"
+          (click)="mostrarConsentimiento = false"
+        >
+          Cancelar</button
+        ><button class="portal-button" type="button" (click)="aceptarConsentimiento()">
+          Aceptar
+        </button>
+      </div>
+    </section>
+  </div>
 }
 
 @if (porCancelar; as cita) {
-  <div class="modal-backdrop-local" (click)="porCancelar = null">
+  <div class="consent-backdrop" (click)="porCancelar = null">
     <section
-      class="confirm-dialog"
+      class="cancel-dialog"
       role="alertdialog"
       aria-modal="true"
-      aria-labelledby="cancelar-paciente-title"
+      aria-labelledby="cancel-title"
       (click)="$event.stopPropagation()"
     >
-      <h2 id="cancelar-paciente-title">¿Cancelar esta cita?</h2>
-      <p>{{ cita.especialidad }} · {{ cita.fechaCita | date: 'dd/MM/yyyy' }} a las {{ cita.horaCita.slice(0, 5) }}.</p>
-      <div class="d-flex flex-wrap gap-2">
-        <button class="btn btn-danger" (click)="confirmarCancelacion()" [disabled]="guardando">
+      <span class="dialog-warning" aria-hidden="true">!</span>
+      <h2 id="cancel-title">¿Cancelar esta cita?</h2>
+      <p>
+        {{ cita.nombreEspecialidad }} · {{ cita.fechaCita | date: 'dd/MM/yyyy' : 'UTC' }} a las
+        {{ cita.horaCita.slice(0, 5) }}.
+      </p>
+      <div class="consent-actions">
+        <button
+          class="portal-button-secondary"
+          type="button"
+          (click)="porCancelar = null"
+          [disabled]="guardando"
+        >
+          Mantener cita</button
+        ><button
+          class="portal-button portal-button-danger"
+          type="button"
+          (click)="confirmarCancelacion()"
+          [disabled]="guardando"
+        >
           {{ guardando ? 'Cancelando…' : 'Sí, cancelar cita' }}
-        </button>
-        <button class="btn btn-outline-secondary" (click)="porCancelar = null" [disabled]="guardando">
-          Mantener cita
         </button>
       </div>
     </section>
