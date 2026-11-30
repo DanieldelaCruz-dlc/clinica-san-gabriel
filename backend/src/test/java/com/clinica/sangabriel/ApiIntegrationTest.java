@@ -194,6 +194,7 @@ class ApiIntegrationTest {
         assertThat(creada.get("username").asText()).isEqualTo("90123456");
         Usuario usuario = usuarios.findByUsername("90123456").orElseThrow();
         assertThat(usuario.getEstado()).isTrue();
+        assertThat(usuario.getEliminado()).isFalse();
         assertThat(usuario.getRol().getNombre()).isEqualTo("PACIENTE");
         assertThat(usuario.getFechaAceptacionTerminos()).isNotNull();
         assertThat(usuario.getFechaAutorizacionDatos()).isNotNull();
@@ -242,5 +243,58 @@ class ApiIntegrationTest {
             "identificador", "90345678", "codigo", codigo, "nuevaPassword", "DatosClave123!"), 200);
         respuesta(post("/api/auth/login"), null,
             Map.of("username", "90345678", "password", "DatosClave123!"), 200);
+    }
+
+    @Test
+    void administracionDeUsuariosProtegeCredencialesYGestionaLaPapelera() throws Exception {
+        JsonNode creada = respuesta(
+            post("/api/auth/register"), null,
+            datosRegistro("90456789", "admin.usuarios@example.test"), 201);
+        Usuario usuario = usuarios.findByUsername(creada.get("username").asText()).orElseThrow();
+        long id = usuario.getId();
+        String tokenUsuario = login("90456789");
+
+        respuesta(get("/api/admin/usuarios"), recepcion, null, 403);
+        JsonNode activos = respuesta(get("/api/admin/usuarios"), admin, null, 200);
+        assertThat(activos.toString()).doesNotContain("password");
+        assertThat(activos.findValuesAsText("username")).contains("90456789");
+
+        respuesta(patch("/api/admin/usuarios/" + usuarios.findByUsername("admin").orElseThrow().getId() + "/estado"),
+            admin, Map.of("estado", false), 400);
+        respuesta(patch("/api/admin/usuarios/" + usuarios.findByUsername("admin").orElseThrow().getId() + "/rol"),
+            admin, Map.of("rol", "MEDICO"), 400);
+        respuesta(delete("/api/admin/usuarios/" + usuarios.findByUsername("admin").orElseThrow().getId()),
+            admin, null, 400);
+
+        JsonNode desactivado = respuesta(
+            patch("/api/admin/usuarios/" + id + "/estado"), admin, Map.of("estado", false), 200);
+        assertThat(desactivado.get("estado").asBoolean()).isFalse();
+        respuesta(post("/api/auth/login"), null,
+            Map.of("username", "90456789", "password", "Paciente123!"), 401);
+        respuesta(get("/api/usuarios/me"), tokenUsuario, null, 401);
+
+        JsonNode actualizado = respuesta(
+            patch("/api/admin/usuarios/" + id + "/rol"), admin, Map.of("rol", "MEDICO"), 200);
+        assertThat(actualizado.get("rol").asText()).isEqualTo("MEDICO");
+        respuesta(delete("/api/admin/usuarios/" + id), admin, null, 200);
+        respuesta(post("/api/auth/register"), null,
+            datosRegistro("90456789", "admin.usuarios@example.test"), 409);
+
+        JsonNode papelera = respuesta(get("/api/admin/usuarios/papelera"), admin, null, 200);
+        assertThat(papelera.findValuesAsText("username")).contains("90456789");
+        assertThat(papelera.findValues("fechaEliminacion")).isNotEmpty();
+        assertThat(respuesta(get("/api/admin/usuarios"), admin, null, 200)
+            .findValuesAsText("username")).doesNotContain("90456789");
+
+        respuesta(patch("/api/admin/usuarios/" + id + "/restaurar"), admin, null, 200);
+        Usuario restaurado = usuarios.findById(id).orElseThrow();
+        assertThat(restaurado.getEliminado()).isFalse();
+        assertThat(restaurado.getEstado()).isTrue();
+        assertThat(restaurado.getFechaEliminacion()).isNull();
+        respuesta(delete("/api/admin/usuarios/" + id + "/definitivo"), admin, null, 400);
+
+        respuesta(delete("/api/admin/usuarios/" + id), admin, null, 200);
+        respuesta(delete("/api/admin/usuarios/" + id + "/definitivo"), admin, null, 200);
+        assertThat(usuarios.existsById(id)).isFalse();
     }
 }

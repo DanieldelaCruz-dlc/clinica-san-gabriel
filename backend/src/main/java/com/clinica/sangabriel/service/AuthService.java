@@ -101,6 +101,7 @@ public class AuthService {
         usuario.setTelefono(request.getTelefono().trim());
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
         usuario.setEstado(true);
+        usuario.setEliminado(false);
         usuario.setRol(rolPaciente);
         usuario.setFechaAceptacionTerminos(aceptadoEn);
         usuario.setFechaAutorizacionDatos(aceptadoEn);

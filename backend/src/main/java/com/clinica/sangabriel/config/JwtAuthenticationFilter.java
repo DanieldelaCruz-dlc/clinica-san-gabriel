@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -46,7 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         SecurityContextHolder.getContext().setAuthentication(autenticacion);
                     }
                 }
-            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
+            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException | DisabledException ex) {
                 // Un JWT invalido nunca autentica al usuario.
                 SecurityContextHolder.clearContext();
             }

@@ -25,6 +25,12 @@ public class Usuario {
     @Column(nullable = false)
     private Boolean estado = true;
 
+    @Column(name = "eliminado", nullable = true)
+    private Boolean eliminado = false;
+
+    @Column(name = "fecha_eliminacion", nullable = true)
+    private LocalDateTime fechaEliminacion;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "rol_id", nullable = false)
     private Rol rol;
