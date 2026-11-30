@@ -16,3 +16,16 @@ export const authGuard: CanActivateFn = (route, state) => {
     }),
   );
 };
+
+export const inicioPorRolGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  switch (auth.perfil()?.rol) {
+    case 'PACIENTE':
+      return router.createUrlTree(['/portal-paciente']);
+    case 'ADMIN':
+      return router.createUrlTree(['/resumen']);
+    default:
+      return router.createUrlTree(['/citas']);
+  }
+};

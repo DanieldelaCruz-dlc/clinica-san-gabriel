@@ -28,15 +28,20 @@ public class CitaService {
     public List<CitaResponse> listarPorFecha(LocalDate fecha) {
         return citas.findByFechaCita(fecha).stream().map(CitaResponse::desde).toList();
     }
-    public CitaResponse registrar(CitaRequest datos) { return guardar(new Cita(), datos); }
+    public CitaResponse registrar(CitaRequest datos) {
+        return guardar(new Cita(), datos, "Presencial", false);
+    }
+    public CitaResponse registrarDesdePortal(CitaRequest datos, String modalidad) {
+        return guardar(new Cita(), datos, modalidad, true);
+    }
     public CitaResponse actualizar(Integer id, CitaRequest datos) {
         Cita c = citas.bloquearPorId(id).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "La cita no existe"));
         if (c.getEstado() == Cita.EstadoCita.ATENDIDA || c.getEstado() == Cita.EstadoCita.CANCELADA)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Solo se editan citas pendientes o confirmadas");
-        return guardar(c, datos);
+        return guardar(c, datos, c.getModalidad(), false);
     }
-    private CitaResponse guardar(Cita c, CitaRequest d) {
+    private CitaResponse guardar(Cita c, CitaRequest d, String modalidad, boolean reservarDesdePortal) {
         if (d == null || d.idPaciente() == null || d.idMedico() == null || d.fechaCita() == null || d.horaCita() == null
                 || d.idPaciente() <= 0 || d.idMedico() <= 0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Faltan paciente, médico, fecha u hora válidos");
@@ -54,9 +59,14 @@ public class CitaService {
         int propio = c.getIdCita() == null ? -1 : c.getIdCita();
         if (citas.existsByMedico_IdMedicoAndFechaCitaAndHoraCitaAndEstadoNotAndIdCitaNot(
                 d.idMedico(), d.fechaCita(), d.horaCita(), Cita.EstadoCita.CANCELADA, propio))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El médico ya tiene una cita a esa hora");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    reservarDesdePortal
+                            ? "El horario seleccionado ya no está disponible"
+                            : "El médico ya tiene una cita a esa hora");
         c.setPaciente(p); c.setMedico(m); c.setFechaCita(d.fechaCita()); c.setHoraCita(d.horaCita());
         c.setMotivoConsulta(d.motivoConsulta() == null ? null : d.motivoConsulta().trim());
+        c.setModalidad(modalidad == null || modalidad.isBlank() ? "Presencial" : modalidad);
         return CitaResponse.desde(citas.saveAndFlush(c));
     }
     public Optional<CitaResponse> actualizarEstado(Integer id, Cita.EstadoCita estado) {

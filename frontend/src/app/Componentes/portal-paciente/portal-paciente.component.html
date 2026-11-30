@@ -1,0 +1,178 @@
+<section class="portal-welcome">
+  <div>
+    <span class="eyebrow">PORTAL DEL PACIENTE</span>
+    <h1>{{ vista === 'perfil' ? 'Mi perfil' : vista === 'reservar' ? 'Reservar una cita' : 'Hola, ' + nombreCompleto }}</h1>
+    <p>
+      @if (vista === 'citas') {
+        Aquí puedes revisar tus citas médicas y organizar tu próxima atención.
+      } @else if (vista === 'reservar') {
+        Elige la especialidad, el profesional y el horario que mejor te convenga.
+      } @else {
+        Revisa tus datos registrados en Clínica San Gabriel.
+      }
+    </p>
+    <span class="patient-document">
+      {{ perfil()?.tipoDocumento || 'Documento' }} · {{ perfil()?.numeroDocumento || perfil()?.username }}
+    </span>
+  </div>
+  @if (vista === 'citas') {
+    <a class="btn btn-primary" routerLink="/reservar-cita">+ Reservar nueva cita</a>
+  }
+</section>
+
+<nav class="portal-tabs" aria-label="Opciones del portal">
+  <a routerLink="/portal-paciente" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }">Mis citas</a>
+  <a routerLink="/reservar-cita" routerLinkActive="selected">Reservar cita</a>
+  <a routerLink="/mi-perfil" routerLinkActive="selected">Mi perfil</a>
+</nav>
+
+<app-feedback [error]="error" [exito]="exito" [cargando]="cargando" />
+
+@if (vista === 'citas') {
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h2>Mis citas médicas</h2>
+        <p class="section-note mb-0">Próximas atenciones e historial de citas.</p>
+      </div>
+      <button class="btn btn-outline-primary" type="button" (click)="cargarCitas()" [disabled]="cargando">
+        Actualizar
+      </button>
+    </div>
+    @if (citas.length) {
+      <div class="appointment-list">
+        @for (cita of citas; track cita.idCita) {
+          <article class="appointment-card">
+            <div class="appointment-date">
+              <span>{{ cita.fechaCita | date: 'MMM' }}</span>
+              <strong>{{ cita.fechaCita | date: 'dd' }}</strong>
+              <small>{{ cita.horaCita.slice(0, 5) }}</small>
+            </div>
+            <div class="appointment-info">
+              <strong>{{ cita.especialidad }}</strong>
+              <span>{{ cita.medico }}</span>
+              <small>{{ cita.motivoConsulta || 'Consulta médica' }}</small>
+            </div>
+            <div class="appointment-actions">
+              <span class="tag" [ngClass]="cita.estado">{{ cita.estado }}</span>
+              @if (cita.estado === 'PENDIENTE') {
+                <button class="btn btn-sm btn-outline-danger" (click)="porCancelar = cita" [disabled]="guardando">
+                  Cancelar
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else if (!cargando && !error) {
+      <div class="empty-state">
+        <span class="empty-icon">✚</span>
+        <h2>Aún no tienes citas</h2>
+        <p>Reserva tu primera atención y estaremos listos para recibirte.</p>
+        @if (puedeReservar) {
+          <a class="btn btn-primary" routerLink="/reservar-cita">Reservar nueva cita</a>
+        } @else {
+          <p class="section-note">Para asociar tu documento a una ficha clínica, contacta con admisión.</p>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (vista === 'reservar') {
+  <section class="panel">
+    <div class="panel-header"><h2>Detalles de tu atención</h2></div>
+    <div class="panel-body">
+      @if (!puedeReservar) {
+        <div class="alert alert-warning mb-0">
+          La reserva en línea requiere una ficha asociada a un D.N.I. de 8 dígitos. Contacta con admisión para validar tus datos.
+        </div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="reservar()" novalidate>
+          <fieldset [disabled]="guardando">
+            <div class="booking-grid">
+              <div>
+                <label class="form-label" for="especialidad-paciente">Especialidad *</label>
+                <select
+                  id="especialidad-paciente"
+                  class="form-select"
+                  formControlName="idEspecialidad"
+                  (change)="cambiarEspecialidad()"
+                >
+                  <option [ngValue]="0">Selecciona una especialidad</option>
+                  @for (especialidad of especialidades; track especialidad.idEspecialidad) {
+                    <option [ngValue]="especialidad.idEspecialidad">{{ especialidad.nombre }}</option>
+                  }
+                </select>
+                <app-field-error [control]="form.controls.idEspecialidad" />
+              </div>
+              <div>
+                <label class="form-label" for="medico-paciente">Médico *</label>
+                <select id="medico-paciente" class="form-select" formControlName="idMedico">
+                  <option [ngValue]="0">Selecciona un médico</option>
+                  @for (medico of medicos; track medico.idMedico) {
+                    <option [ngValue]="medico.idMedico">Dr(a). {{ medico.nombres }} {{ medico.apellidos }} · CMP {{ medico.cmp }}</option>
+                  }
+                </select>
+                <app-field-error [control]="form.controls.idMedico" />
+              </div>
+              <div>
+                <label class="form-label" for="fecha-paciente">Fecha *</label>
+                <input id="fecha-paciente" class="form-control" type="date" [min]="hoy" formControlName="fechaCita" />
+                <app-field-error [control]="form.controls.fechaCita" />
+              </div>
+              <div>
+                <label class="form-label" for="hora-paciente">Hora *</label>
+                <input id="hora-paciente" class="form-control" type="time" formControlName="horaCita" />
+                <app-field-error [control]="form.controls.horaCita" />
+              </div>
+              <div class="booking-wide">
+                <label class="form-label" for="motivo-paciente">Motivo de consulta</label>
+                <textarea id="motivo-paciente" class="form-control" rows="3" maxlength="255" formControlName="motivoConsulta"></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">{{ guardando ? 'Reservando…' : 'Confirmar reserva' }}</button>
+              <a class="btn btn-outline-secondary" routerLink="/portal-paciente">Volver a mis citas</a>
+            </div>
+          </fieldset>
+        </form>
+      }
+    </div>
+  </section>
+}
+
+@if (vista === 'perfil') {
+  <section class="panel">
+    <div class="panel-header"><h2>Datos personales</h2></div>
+    <div class="profile-grid">
+      <div><span>Nombre completo</span><strong>{{ nombreCompleto }}</strong></div>
+      <div><span>Documento</span><strong>{{ perfil()?.tipoDocumento || 'D.N.I.' }} · {{ perfil()?.numeroDocumento || perfil()?.username }}</strong></div>
+      <div><span>Correo electrónico</span><strong>{{ perfil()?.correo || 'No registrado' }}</strong></div>
+      <div><span>Celular</span><strong>{{ perfil()?.telefono || 'No registrado' }}</strong></div>
+    </div>
+  </section>
+}
+
+@if (porCancelar; as cita) {
+  <div class="modal-backdrop-local" (click)="porCancelar = null">
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="cancelar-paciente-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="cancelar-paciente-title">¿Cancelar esta cita?</h2>
+      <p>{{ cita.especialidad }} · {{ cita.fechaCita | date: 'dd/MM/yyyy' }} a las {{ cita.horaCita.slice(0, 5) }}.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-danger" (click)="confirmarCancelacion()" [disabled]="guardando">
+          {{ guardando ? 'Cancelando…' : 'Sí, cancelar cita' }}
+        </button>
+        <button class="btn btn-outline-secondary" (click)="porCancelar = null" [disabled]="guardando">
+          Mantener cita
+        </button>
+      </div>
+    </section>
+  </div>
+}

@@ -44,6 +44,9 @@ public class Cita {
     @Column(name = "motivo_consulta", length = 255)
     private String motivoConsulta;
 
+    @Column(name = "modalidad", nullable = true, length = 20)
+    private String modalidad = "Presencial";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EstadoCita estado = EstadoCita.PENDIENTE;
@@ -100,6 +103,14 @@ public class Cita {
 
     public void setMotivoConsulta(String motivoConsulta) {
         this.motivoConsulta = motivoConsulta;
+    }
+
+    public String getModalidad() {
+        return modalidad;
+    }
+
+    public void setModalidad(String modalidad) {
+        this.modalidad = modalidad;
     }
 
     public EstadoCita getEstado() {

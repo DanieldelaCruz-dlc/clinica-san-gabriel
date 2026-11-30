@@ -297,4 +297,112 @@ class ApiIntegrationTest {
         respuesta(delete("/api/admin/usuarios/" + id + "/definitivo"), admin, null, 200);
         assertThat(usuarios.existsById(id)).isFalse();
     }
+
+    @Test
+    void portalPacienteSoloPermiteConsultarYCancelarSusPropiasCitas() throws Exception {
+        int idEspecialidad = especialidad().get("idEspecialidad").asInt();
+        int idMedico = profesional(idEspecialidad).get("idMedico").asInt();
+        respuesta(post("/api/auth/register"), null,
+            datosRegistro("90567890", "portal.paciente@example.test"), 201);
+        respuesta(post("/api/auth/register"), null,
+            datosRegistro("90567891", "otro.portal@example.test"), 201);
+        String tokenPaciente = login("90567890");
+        String tokenOtroPaciente = login("90567891");
+
+        assertThat(respuesta(get("/api/paciente/especialidades"), tokenPaciente, null, 200)
+            .findValuesAsText("nombre")).contains("General prueba");
+        assertThat(respuesta(get("/api/paciente/medicos?idEspecialidad=" + idEspecialidad),
+            tokenPaciente, null, 200).findValuesAsText("cmp")).contains("TEST001");
+        respuesta(get("/api/citas"), tokenPaciente, null, 403);
+
+        JsonNode creada = respuesta(post("/api/paciente/reservar"), tokenPaciente, Map.of(
+            "idMedico", idMedico,
+            "fechaCita", LocalDate.now().plusDays(2).toString(),
+            "horaCita", "10:00:00",
+            "motivoConsulta", "Consulta de control"), 201);
+        Integer idCita = creada.get("idCita").asInt();
+        Integer idPaciente = pacientes.findByDni("90567890").orElseThrow().getIdPaciente();
+        assertThat(creada.get("idPaciente").asInt()).isEqualTo(idPaciente);
+
+        JsonNode misCitas = respuesta(get("/api/paciente/mis-citas"), tokenPaciente, null, 200);
+        assertThat(misCitas.size()).isEqualTo(1);
+        assertThat(misCitas.get(0).get("medico").asText()).contains("Medico Prueba");
+        respuesta(patch("/api/paciente/mis-citas/" + idCita + "/cancelar"),
+            tokenOtroPaciente, null, 404);
+        JsonNode cancelada = respuesta(patch("/api/paciente/mis-citas/" + idCita + "/cancelar"),
+            tokenPaciente, null, 200);
+        assertThat(cancelada.get("estado").asText()).isEqualTo("CANCELADA");
+        respuesta(patch("/api/paciente/mis-citas/" + idCita + "/cancelar"),
+            tokenPaciente, null, 409);
+    }
+
+    @Test
+    void portalPacienteDevuelvePerfilReservaConConsentimientoYExponeSuHistorial() throws Exception {
+        int idEspecialidad = especialidad().get("idEspecialidad").asInt();
+        int idMedico = profesional(idEspecialidad).get("idMedico").asInt();
+        respuesta(post("/api/auth/register"), null,
+            datosRegistro("90678901", "portal.detalle@example.test"), 201);
+        String tokenPaciente = login("90678901");
+
+        JsonNode perfil = respuesta(get("/api/portal-paciente/perfil"), tokenPaciente, null, 200);
+        assertThat(perfil.get("numeroDocumento").asText()).isEqualTo("90678901");
+        assertThat(perfil.get("nombres").asText()).isEqualTo("Paciente Demo");
+        assertThat(perfil.get("sede").asText()).isEqualTo("Sede Principal - Lima Norte");
+        assertThat(respuesta(get("/api/portal-paciente/medicos?especialidadId=" + idEspecialidad),
+            tokenPaciente, null, 200).get(0).get("modalidadesDisponibles").size()).isEqualTo(2);
+        respuesta(get("/api/portal-paciente/especialidades"), recepcion, null, 403);
+        respuesta(get("/api/portal-paciente/especialidades"), admin, null, 200);
+
+        String fechaPrimera = LocalDate.now().plusDays(2).toString();
+        Map<String, Object> primeraReserva = Map.of(
+            "idEspecialidad", idEspecialidad,
+            "idMedico", idMedico,
+            "fechaCita", fechaPrimera,
+            "horaCita", "09:30:00",
+            "modalidad", "Virtual",
+            "motivoConsulta", "Consulta inicial",
+            "consentimientoAceptado", true);
+        Map<String, Object> sinConsentimiento = new java.util.HashMap<>(primeraReserva);
+        sinConsentimiento.put("consentimientoAceptado", false);
+        respuesta(post("/api/portal-paciente/citas"), tokenPaciente, sinConsentimiento, 400);
+
+        JsonNode creada = respuesta(post("/api/portal-paciente/citas"), tokenPaciente, primeraReserva, 201);
+        assertThat(creada.get("estado").asText()).isEqualTo("PENDIENTE");
+        assertThat(creada.get("modalidad").asText()).isEqualTo("Virtual");
+        JsonNode duplicada = respuesta(post("/api/portal-paciente/citas"), tokenPaciente, primeraReserva, 409);
+        assertThat(duplicada.get("message").asText()).isEqualTo("El horario seleccionado ya no está disponible");
+
+        int idCita = creada.get("idCita").asInt();
+        respuesta(patch("/api/citas/" + idCita + "/estado?nuevoEstado=CONFIRMADA"), recepcion, null, 200);
+        JsonNode cancelada = respuesta(
+            patch("/api/portal-paciente/citas/" + idCita + "/cancelar"), tokenPaciente, null, 200);
+        assertThat(cancelada.get("estado").asText()).isEqualTo("CANCELADA");
+
+        Map<String, Object> reservaParaAtencion = Map.of(
+            "idEspecialidad", idEspecialidad,
+            "idMedico", idMedico,
+            "fechaCita", LocalDate.now().plusDays(3).toString(),
+            "horaCita", "10:30:00",
+            "modalidad", "Presencial",
+            "motivoConsulta", "Control",
+            "consentimientoAceptado", true);
+        int idCitaAtendida = respuesta(
+            post("/api/portal-paciente/citas"), tokenPaciente, reservaParaAtencion, 201)
+            .get("idCita").asInt();
+        respuesta(post("/api/atenciones"), medico, Map.of(
+            "cita", Map.of("idCita", idCitaAtendida),
+            "signosVitales", "Presión normal",
+            "diagnostico", "Control preventivo",
+            "tratamientoReceta", "Hidratación",
+            "observaciones", "Seguimiento en 30 días"), 201);
+
+        JsonNode misCitas = respuesta(get("/api/portal-paciente/mis-citas"), tokenPaciente, null, 200);
+        assertThat(misCitas.size()).isEqualTo(2);
+        assertThat(misCitas.get(0).has("cmpMedico")).isTrue();
+        JsonNode atencionesPaciente = respuesta(
+            get("/api/portal-paciente/mis-atenciones"), tokenPaciente, null, 200);
+        assertThat(atencionesPaciente.size()).isEqualTo(1);
+        assertThat(atencionesPaciente.get(0).get("diagnostico").asText()).isEqualTo("Control preventivo");
+        assertThat(atencionesPaciente.get(0).get("tratamientoReceta").asText()).isEqualTo("Hidratación");
+    }
 }

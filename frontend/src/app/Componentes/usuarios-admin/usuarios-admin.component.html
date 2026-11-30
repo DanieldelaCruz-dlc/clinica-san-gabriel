@@ -1,0 +1,223 @@
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">ADMINISTRACIÓN DE ACCESOS</span>
+    <h1>Usuarios y papelera</h1>
+    <p>Administra las cuentas, permisos y recuperación de usuarios de la clínica.</p>
+  </div>
+</section>
+
+@if (error) {
+  <div class="alert alert-danger" role="alert">{{ error }}</div>
+}
+@if (exito) {
+  <div class="alert alert-success" role="status">{{ exito }}</div>
+}
+
+<section class="panel">
+  <div class="user-tabs" role="tablist" aria-label="Listas de usuarios">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestana === 'activos'"
+      [class.active]="pestana === 'activos'"
+      (click)="seleccionarPestana('activos')"
+    >
+      Usuarios activos <span>{{ usuarios.length }}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="pestana === 'papelera'"
+      [class.active]="pestana === 'papelera'"
+      (click)="seleccionarPestana('papelera')"
+    >
+      Papelera <span>{{ papelera.length }}</span>
+    </button>
+  </div>
+
+  @if (pestana === 'activos') {
+    <div class="panel-body pb-0">
+      <div class="toolbar user-toolbar">
+        <div class="search-box">
+          <label for="buscar-usuario" class="form-label">Buscar usuario</label>
+          <input
+            id="buscar-usuario"
+            class="form-control"
+            type="search"
+            placeholder="Nombre, usuario, DNI o correo"
+            [(ngModel)]="busqueda"
+          />
+        </div>
+        <div>
+          <label for="filtro-rol" class="form-label">Rol</label>
+          <select id="filtro-rol" class="form-select" [(ngModel)]="filtroRol">
+            <option value="TODOS">Todos los roles</option>
+            @for (rol of roles; track rol) {
+              <option [value]="rol">{{ rol }}</option>
+            }
+          </select>
+        </div>
+        <button class="btn btn-outline-primary" type="button" (click)="cargarActivos()" [disabled]="cargando">
+          Actualizar
+        </button>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr>
+            <th>Usuario / documento</th>
+            <th>Nombre completo</th>
+            <th>Contacto</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (usuario of usuariosFiltrados; track usuario.id) {
+            <tr>
+              <td>
+                <strong class="person-name">{{ usuario.username }}</strong>
+                <small class="table-subtext">{{ usuario.tipoDocumento || 'Documento' }} · {{ usuario.numeroDocumento || usuario.username }}</small>
+              </td>
+              <td>{{ nombreCompleto(usuario) }}</td>
+              <td>
+                {{ usuario.correo || '—' }}
+                <small class="table-subtext">{{ usuario.telefono || 'Sin celular' }}</small>
+              </td>
+              <td>
+                <select
+                  class="form-select form-select-sm role-select"
+                  [ngModel]="usuario.rol"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="cambiarRol(usuario, $event)"
+                  [disabled]="esMiCuenta(usuario) || guardandoId === usuario.id"
+                  [attr.aria-label]="'Cambiar rol de ' + usuario.username"
+                >
+                  @for (rol of roles; track rol) {
+                    <option [value]="rol">{{ rol }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="status-control"
+                  [class.enabled]="usuario.estado"
+                  (click)="cambiarEstado(usuario)"
+                  [disabled]="esMiCuenta(usuario) || guardandoId === usuario.id"
+                  [attr.aria-label]="usuario.estado ? 'Desactivar ' + usuario.username : 'Activar ' + usuario.username"
+                >
+                  <span class="status-dot"></span>{{ usuario.estado ? 'Activo' : 'Inactivo' }}
+                </button>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="pedirConfirmacion(usuario, 'enviar')"
+                  [disabled]="esMiCuenta(usuario) || guardandoId !== null"
+                >
+                  Enviar a papelera
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            @if (!cargando) {
+              <tr><td class="empty-state" colspan="6">No hay usuarios que coincidan con los filtros.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (cargando) {
+      <div class="loading-state">Cargando usuarios…</div>
+    }
+  } @else {
+    <div class="trash-banner">
+      <span class="trash-icon">↺</span>
+      <div>
+        <strong>Las cuentas en papelera no pueden iniciar sesión.</strong>
+        <p>Se conserva su historial clínico. Puedes restaurarlas o eliminarlas definitivamente.</p>
+      </div>
+      <button class="btn btn-outline-primary ms-auto" type="button" (click)="cargarPapelera()" [disabled]="cargando">
+        Actualizar
+      </button>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>Usuario / documento</th><th>Nombre</th><th>Correo</th><th>Rol anterior</th><th>En papelera desde</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          @for (usuario of papelera; track usuario.id) {
+            <tr>
+              <td><strong class="person-name">{{ usuario.username }}</strong><small class="table-subtext">{{ usuario.numeroDocumento || '—' }}</small></td>
+              <td>{{ nombreCompleto(usuario) }}</td>
+              <td>{{ usuario.correo || '—' }}</td>
+              <td><span class="role-badge">{{ usuario.rol }}</span></td>
+              <td>{{ usuario.fechaEliminacion ? (usuario.fechaEliminacion | date: 'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td>
+                <div class="actions">
+                  <button class="btn btn-sm btn-primary" type="button" (click)="restaurar(usuario)" [disabled]="guardandoId !== null">
+                    Restaurar
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" type="button" (click)="pedirConfirmacion(usuario, 'eliminar')" [disabled]="guardandoId !== null">
+                    Eliminar definitivamente
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            @if (!cargando) {
+              <tr><td class="empty-state" colspan="6">La papelera está vacía.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (cargando) {
+      <div class="loading-state">Cargando papelera…</div>
+    }
+  }
+</section>
+
+@if (confirmacion; as pendiente) {
+  <div class="modal-backdrop-local" (click)="confirmacion = null">
+    <section
+      class="confirm-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirmar-usuario-title"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 id="confirmar-usuario-title">
+        {{ pendiente.accion === 'enviar' ? '¿Enviar a papelera?' : '¿Eliminar definitivamente?' }}
+      </h2>
+      <p>
+        {{ pendiente.usuario.username }} · {{ nombreCompleto(pendiente.usuario) }}.
+        @if (pendiente.accion === 'eliminar') {
+          Esta acción es permanente y no se puede deshacer.
+        } @else {
+          La cuenta no podrá iniciar sesión y conservará su historial.
+        }
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <button
+          class="btn"
+          [class.btn-danger]="pendiente.accion === 'eliminar'"
+          [class.btn-primary]="pendiente.accion === 'enviar'"
+          type="button"
+          (click)="ejecutarAccion()"
+          [disabled]="guardandoId !== null"
+        >
+          {{ guardandoId !== null ? 'Procesando…' : pendiente.accion === 'enviar' ? 'Enviar a papelera' : 'Eliminar definitivamente' }}
+        </button>
+        <button class="btn btn-outline-secondary" type="button" (click)="confirmacion = null" [disabled]="guardandoId !== null">
+          Volver
+        </button>
+      </div>
+    </section>
+  </div>
+}

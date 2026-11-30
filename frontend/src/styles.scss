@@ -1,13 +1,19 @@
 @use './app/Componentes/login/login-theme';
 
 :root {
-  --sg-green: #23624e;
-  --sg-ink: #24392f;
-  --sg-muted: #718078;
+  --sg-green: #0d8a6a;
+  --sg-forest: #064e3b;
+  --sg-mint: #e6f4ee;
+  --sg-page: #f2f8f5;
+  --sg-ink: #173b2f;
+  --sg-muted: #71857a;
+  --sg-shadow: 0 4px 20px rgba(6, 78, 59, 0.06);
 }
+
 body {
   margin: 0;
-  background: #f5f7f4;
+  min-width: 320px;
+  background: var(--sg-page);
   color: var(--sg-ink);
   font-family:
     Inter,
@@ -21,7 +27,7 @@ body {
 h1,
 h2,
 h3 {
-  color: #223c30;
+  color: var(--sg-forest);
 }
 h1 {
   font-size: 2rem;
@@ -52,41 +58,55 @@ h3 {
   line-height: 1.6;
 }
 .page-heading .eyebrow {
-  color: #7b8c7e;
+  color: #54806c;
   margin-bottom: 0.6rem;
   display: block;
 }
 .btn {
   font-size: 0.85rem;
-  border-radius: 7px;
+  border-radius: 999px;
   padding: 0.6rem 1rem;
-  font-weight: 500;
+  font-weight: 600;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
 }
+
+.btn-primary {
+  --bs-btn-bg: #0d8a6a;
+  --bs-btn-border-color: #0d8a6a;
+  --bs-btn-hover-bg: #087457;
+  --bs-btn-hover-border-color: #087457;
+  --bs-btn-active-bg: #087457;
+  --bs-btn-active-border-color: #087457;
+  --bs-btn-disabled-bg: #91b9a7;
+  --bs-btn-disabled-border-color: #91b9a7;
+  border: 0;
+  background-image: linear-gradient(135deg, #0d8a6a 0%, #10b981 100%);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px #0d8a6a35;
+}
+
 .btn-sm {
   font-size: 0.76rem;
   padding: 0.35rem 0.65rem;
 }
-.btn-primary {
-  --bs-btn-bg: #23624e;
-  --bs-btn-border-color: #23624e;
-  --bs-btn-hover-bg: #174c3c;
-  --bs-btn-hover-border-color: #174c3c;
-  --bs-btn-active-bg: #174c3c;
-  --bs-btn-active-border-color: #174c3c;
-  --bs-btn-disabled-bg: #23624e;
-  --bs-btn-disabled-border-color: #23624e;
-}
 .btn-outline-primary {
-  --bs-btn-color: #23624e;
-  --bs-btn-border-color: #c3d6ca;
-  --bs-btn-hover-bg: #23624e;
-  --bs-btn-hover-border-color: #23624e;
+  --bs-btn-color: #087457;
+  --bs-btn-border-color: #a9cdb9;
+  --bs-btn-hover-bg: #087457;
+  --bs-btn-hover-border-color: #087457;
 }
+
 .panel {
   background: #fff;
-  border: 1px solid #e3e9e3;
-  border-radius: 12px;
-  box-shadow: 0 2px 3px #17382903;
+  border: 1px solid #e3eee8;
+  border-radius: 16px;
+  box-shadow: var(--sg-shadow);
   margin-bottom: 1.5rem;
 }
 .panel-header {
@@ -95,7 +115,7 @@ h3 {
   justify-content: space-between;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #edf0eb;
+  border-bottom: 1px solid #e8f0eb;
 }
 .panel-header h2 {
   margin: 0;
@@ -106,17 +126,17 @@ h3 {
 .table {
   margin-bottom: 0;
   font-size: 0.85rem;
-  --bs-table-hover-bg: #f4f8f3;
+  --bs-table-hover-bg: #f3faf6;
 }
 .table thead th {
-  background: #f7f9f6;
-  color: #728075;
+  background: #e6f4ee;
+  color: #527362;
   font-size: 0.67rem;
   font-weight: 650;
   letter-spacing: 0.05rem;
   text-transform: uppercase;
   white-space: nowrap;
-  border-bottom: 1px solid #e5eae3;
+  border-bottom: 1px solid #d7e9df;
   padding: 1rem;
 }
 .table td {
@@ -130,7 +150,7 @@ h3 {
 }
 .person-name {
   font-weight: 600;
-  color: #2f4839;
+  color: #214d3b;
 }
 .table-subtext {
   display: block;
@@ -158,8 +178,8 @@ h3 {
   color: #866326;
 }
 .tag.CONFIRMADA {
-  background: #e4eef9;
-  color: #3c6691;
+  background: #d1fae5;
+  color: #047857;
 }
 .tag.ATENDIDA,
 .tag.activo {
@@ -167,7 +187,8 @@ h3 {
   color: #36714a;
 }
 .tag.CANCELADA,
-.tag.inactivo {
+.tag.inactivo,
+.tag.INACTIVO {
   background: #f6e8e5;
   color: #945c52;
 }
@@ -197,8 +218,8 @@ h3 {
 }
 .form-control:focus,
 .form-select:focus {
-  border-color: #6a9f7b;
-  box-shadow: 0 0 0 0.2rem #23624e12;
+  border-color: #10b981;
+  box-shadow: 0 0 0 0.2rem #10b98125;
 }
 .form-control.ng-invalid.ng-touched,
 .form-select.ng-invalid.ng-touched {
@@ -240,8 +261,9 @@ h3 {
 .stat-card {
   padding: 1.2rem 1.5rem;
   background: #fff;
-  border: 1px solid #e3e9e3;
-  border-radius: 10px;
+  border: 1px solid #e3eee8;
+  border-radius: 16px;
+  box-shadow: var(--sg-shadow);
 }
 .stat-label {
   color: #7b8b7c;
@@ -250,7 +272,7 @@ h3 {
 }
 .stat-number {
   font-size: 1.8rem;
-  color: #31553d;
+  color: #0d7a5f;
   display: block;
   margin-top: 0.3rem;
   font-weight: 600;
@@ -284,7 +306,7 @@ h3 {
   max-width: 480px;
   width: 100%;
   padding: 1.6rem;
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: 0 10px 50px #17352625;
 }
 .confirm-dialog p {

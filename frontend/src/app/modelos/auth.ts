@@ -34,4 +34,10 @@ export interface Perfil {
   username: string;
   rol: Rol;
   activo: boolean;
+  nombres?: string | null;
+  apellidos?: string | null;
+  tipoDocumento?: string | null;
+  numeroDocumento?: string | null;
+  correo?: string | null;
+  telefono?: string | null;
 }

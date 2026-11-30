@@ -1,0 +1,143 @@
+:host {
+  display: block;
+}
+
+.user-tabs {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid #e3eee8;
+  padding: 0.7rem 1rem 0;
+}
+
+.user-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0.75rem 0.8rem;
+  background: transparent;
+  color: #71857a;
+  font-size: 0.82rem;
+}
+
+.user-tabs button.active {
+  border-bottom-color: #10b981;
+  color: #087457;
+  font-weight: 700;
+}
+
+.user-tabs span {
+  border-radius: 999px;
+  padding: 0.15rem 0.45rem;
+  background: #e6f4ee;
+  font-size: 0.67rem;
+}
+
+.user-toolbar {
+  align-items: end;
+}
+
+.user-toolbar .search-box {
+  flex: 1 1 250px;
+}
+
+.role-select {
+  min-width: 115px;
+}
+
+.role-badge {
+  display: inline-block;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 0.3rem 0.55rem;
+  background: #d1fae5;
+  color: #047857;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.status-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.4rem 0.6rem;
+  background: #fcebea;
+  color: #9c4a43;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.status-control.enabled {
+  background: #e3f7ed;
+  color: #087457;
+}
+
+.status-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.trash-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1rem;
+  border: 1px solid #d6ede1;
+  border-radius: 14px;
+  padding: 1rem;
+  background: #effaf4;
+}
+
+.trash-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  background: #d1fae5;
+  color: #047857;
+  font-size: 1.3rem;
+}
+
+.trash-banner strong {
+  color: #18533d;
+  font-size: 0.8rem;
+}
+
+.trash-banner p {
+  margin: 0.2rem 0 0;
+  color: #6d8577;
+  font-size: 0.74rem;
+}
+
+.empty-state {
+  color: #788b80;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .trash-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .trash-banner .btn {
+    margin-left: 3.2rem !important;
+  }
+
+  .actions .btn {
+    white-space: nowrap;
+  }
+}

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { authGuard, inicioPorRolGuard } from './core/auth.guard';
 import { MenuComponent } from './Componentes/menu/menu.component';
 export const routes: Routes = [
   {
@@ -12,7 +12,14 @@ export const routes: Routes = [
     component: MenuComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'citas' },
+      { path: '', pathMatch: 'full', canActivate: [inicioPorRolGuard] },
+      {
+        path: 'resumen',
+        canActivate: [authGuard],
+        data: { roles: ['ADMIN'] },
+        loadComponent: () =>
+          import('./Componentes/resumen/resumen.component').then((m) => m.ResumenComponent),
+      },
       {
         path: 'citas',
         canActivate: [authGuard],
@@ -23,21 +30,21 @@ export const routes: Routes = [
       {
         path: 'pacientes',
         canActivate: [authGuard],
-        data: { roles: ['ADMIN', 'RECEPCION', 'MEDICO'] },
+        data: { roles: ['ADMIN', 'RECEPCION'] },
         loadComponent: () =>
           import('./Componentes/pacientes/pacientes.component').then((m) => m.PacientesComponent),
       },
       {
         path: 'medicos',
         canActivate: [authGuard],
-        data: { roles: ['ADMIN', 'RECEPCION', 'MEDICO'] },
+        data: { roles: ['ADMIN'] },
         loadComponent: () =>
           import('./Componentes/medicos/medicos.component').then((m) => m.MedicosComponent),
       },
       {
         path: 'especialidades',
         canActivate: [authGuard],
-        data: { roles: ['ADMIN', 'RECEPCION', 'MEDICO'] },
+        data: { roles: ['ADMIN'] },
         loadComponent: () =>
           import('./Componentes/especialidades/especialidades.component').then(
             (m) => m.EspecialidadesComponent,
@@ -53,6 +60,42 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'usuarios',
+        canActivate: [authGuard],
+        data: { roles: ['ADMIN'] },
+        loadComponent: () =>
+          import('./Componentes/usuarios-admin/usuarios-admin.component').then(
+            (m) => m.UsuariosAdminComponent,
+          ),
+      },
+      {
+        path: 'portal-paciente',
+        canActivate: [authGuard],
+        data: { roles: ['PACIENTE'], portalVista: 'citas' },
+        loadComponent: () =>
+          import('./Componentes/portal-paciente/portal-paciente.component').then(
+            (m) => m.PortalPacienteComponent,
+          ),
+      },
+      {
+        path: 'reservar-cita',
+        canActivate: [authGuard],
+        data: { roles: ['PACIENTE'], portalVista: 'reservar' },
+        loadComponent: () =>
+          import('./Componentes/portal-paciente/portal-paciente.component').then(
+            (m) => m.PortalPacienteComponent,
+          ),
+      },
+      {
+        path: 'mi-perfil',
+        canActivate: [authGuard],
+        data: { roles: ['PACIENTE'], portalVista: 'perfil' },
+        loadComponent: () =>
+          import('./Componentes/portal-paciente/portal-paciente.component').then(
+            (m) => m.PortalPacienteComponent,
+          ),
+      },
+      {
         path: 'sin-permiso',
         loadComponent: () =>
           import('./Componentes/sin-permiso/sin-permiso.component').then(
@@ -61,5 +104,5 @@ export const routes: Routes = [
       },
     ],
   },
-  { path: '**', redirectTo: 'citas' },
+  { path: '**', redirectTo: '' },
 ];

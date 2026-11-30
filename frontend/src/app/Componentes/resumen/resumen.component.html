@@ -1,0 +1,50 @@
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">PANEL ADMINISTRATIVO</span>
+    <h1>Resumen de gestión</h1>
+    <p>Un vistazo a la actividad y los recursos de Clínica San Gabriel.</p>
+  </div>
+  <button class="btn btn-outline-primary" type="button" (click)="cargar()" [disabled]="cargando">
+    {{ cargando ? 'Actualizando…' : 'Actualizar resumen' }}
+  </button>
+</section>
+
+@if (error) {
+  <div class="alert alert-danger" role="alert">{{ error }}</div>
+}
+
+<section class="summary-grid" aria-label="Indicadores de la clínica">
+  <a class="summary-card" routerLink="/citas">
+    <span class="summary-icon">▦</span>
+    <span class="summary-label">Citas registradas</span>
+    <strong>{{ conteos.citas }}</strong>
+    <small>{{ conteos.pendientes }} pendientes de atención</small>
+  </a>
+  <a class="summary-card" routerLink="/pacientes">
+    <span class="summary-icon">♧</span>
+    <span class="summary-label">Pacientes</span>
+    <strong>{{ conteos.pacientes }}</strong>
+    <small>Fichas clínicas registradas</small>
+  </a>
+  <a class="summary-card" routerLink="/medicos">
+    <span class="summary-icon">✚</span>
+    <span class="summary-label">Médicos</span>
+    <strong>{{ conteos.medicos }}</strong>
+    <small>{{ conteos.especialidades }} especialidades disponibles</small>
+  </a>
+  <a class="summary-card" routerLink="/usuarios">
+    <span class="summary-icon">♙</span>
+    <span class="summary-label">Cuentas activas</span>
+    <strong>{{ conteos.usuarios }}</strong>
+    <small>Gestionar usuarios y papelera</small>
+  </a>
+</section>
+
+<section class="panel quick-panel">
+  <div class="panel-header"><h2>Accesos rápidos</h2></div>
+  <div class="quick-links">
+    <a routerLink="/citas">Revisar agenda <span aria-hidden="true">→</span></a>
+    <a routerLink="/pacientes">Gestionar pacientes <span aria-hidden="true">→</span></a>
+    <a routerLink="/usuarios">Administrar usuarios <span aria-hidden="true">→</span></a>
+  </div>
+</section>

@@ -7,8 +7,10 @@ import com.clinica.sangabriel.dto.RecoveryCodeResponse;
 import com.clinica.sangabriel.dto.RegisterRequest;
 import com.clinica.sangabriel.dto.RegisterResponse;
 import com.clinica.sangabriel.dto.ResetPasswordRequest;
+import com.clinica.sangabriel.model.Paciente;
 import com.clinica.sangabriel.model.Rol;
 import com.clinica.sangabriel.model.Usuario;
+import com.clinica.sangabriel.repository.PacienteRepository;
 import com.clinica.sangabriel.repository.RolRepository;
 import com.clinica.sangabriel.repository.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
@@ -45,6 +47,7 @@ public class AuthService {
             "Si los datos permiten validar una cuenta, recibirás instrucciones para continuar.";
 
     private final UsuarioRepository usuarios;
+    private final PacienteRepository pacientes;
     private final RolRepository roles;
     private final PasswordEncoder passwordEncoder;
     private final RecoveryEmailSender emailSender;
@@ -56,12 +59,14 @@ public class AuthService {
 
     public AuthService(
             UsuarioRepository usuarios,
+            PacienteRepository pacientes,
             RolRepository roles,
             PasswordEncoder passwordEncoder,
             RecoveryEmailSender emailSender,
             Environment environment,
             @Value("${auth.recovery.debug-code.enabled:false}") boolean debugCodeConfigured) {
         this.usuarios = usuarios;
+        this.pacientes = pacientes;
         this.roles = roles;
         this.passwordEncoder = passwordEncoder;
         this.emailSender = emailSender;
@@ -107,6 +112,18 @@ public class AuthService {
         usuario.setFechaAutorizacionDatos(aceptadoEn);
         try {
             usuarios.saveAndFlush(usuario);
+            if (dni) {
+                pacientes.findByDni(documento).orElseGet(() -> {
+                    Paciente paciente = new Paciente();
+                    paciente.setDni(documento);
+                    paciente.setNombres(usuario.getNombres());
+                    paciente.setApellidos(usuario.getApellidos());
+                    paciente.setFechaNacimiento(usuario.getFechaNacimiento());
+                    paciente.setCorreo(usuario.getCorreo());
+                    paciente.setTelefono(usuario.getTelefono());
+                    return pacientes.save(paciente);
+                });
+            }
         } catch (DataIntegrityViolationException ex) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "El número de documento o el correo electrónico ya está registrado");

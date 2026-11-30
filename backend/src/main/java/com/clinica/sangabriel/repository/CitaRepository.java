@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface CitaRepository extends JpaRepository<Cita, Integer> {
     List<Cita> findByFechaCita(LocalDate fechaCita);
+    List<Cita> findByPaciente_IdPacienteOrderByFechaCitaDescHoraCitaDesc(Integer idPaciente);
     boolean existsByPaciente_IdPaciente(Integer idPaciente);
     boolean existsByMedico_IdMedico(Integer idMedico);
     boolean existsByMedico_IdMedicoAndFechaCitaAndHoraCitaAndEstadoNotAndIdCitaNot(

@@ -108,7 +108,7 @@ export class LoginComponent implements OnInit {
         ? 'Tu sesión terminó. Ingresa nuevamente.'
         : '';
     this.auth.asegurarSesion().subscribe((activa) => {
-      if (activa) void this.router.navigateByUrl('/citas');
+      if (activa) void this.router.navigateByUrl(this.destinoPorRol());
     });
   }
 
@@ -124,14 +124,22 @@ export class LoginComponent implements OnInit {
       .login(datos)
       .pipe(finalize(() => (this.enviando = false)))
       .subscribe({
-        next: () => {
+        next: (perfil) => {
           if (remember) localStorage.setItem(this.usuarioRecordadoKey, datos.username);
           else localStorage.removeItem(this.usuarioRecordadoKey);
           const destino = this.route.snapshot.queryParamMap.get('returnUrl');
-          void this.router.navigateByUrl(
-            destino?.startsWith('/') && !destino.startsWith('//') && !destino.startsWith('/login')
+          const destinoSeguro =
+            perfil.rol !== 'PACIENTE' &&
+            destino !== null &&
+            destino.startsWith('/') &&
+            !destino.startsWith('//') &&
+            !destino.startsWith('/login')
               ? destino
-              : '/citas',
+              : null;
+          void this.router.navigateByUrl(
+            perfil.rol === 'PACIENTE'
+              ? '/portal-paciente'
+              : (destinoSeguro ?? '/citas'),
           );
         },
         error: (error) => (this.error = mensajeError(error)),
@@ -311,5 +319,9 @@ export class LoginComponent implements OnInit {
       },
       error: (error) => (this.recuperacionError = mensajeError(error)),
     });
+  }
+
+  private destinoPorRol(): string {
+    return this.auth.perfil()?.rol === 'PACIENTE' ? '/portal-paciente' : '/citas';
   }
 }

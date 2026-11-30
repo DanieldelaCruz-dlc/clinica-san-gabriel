@@ -1,30 +1,24 @@
 <div class="app-shell">
-  <aside class="sidebar" [class.mobile-open]="abierto">
-    <a class="sidebar-brand" routerLink="/citas"
+  @if (abierto) {
+    <button class="sidebar-scrim" aria-label="Cerrar menú" (click)="abierto = false"></button>
+  }
+  <aside class="sidebar" [class.mobile-open]="abierto" aria-label="Navegación principal">
+    <a class="sidebar-brand" routerLink="/"
       ><span class="brand-icon">+</span><span>Clínica<strong>San Gabriel</strong></span></a
     >
     <p class="nav-label">ESPACIO DE TRABAJO</p>
     <nav aria-label="Menú principal" (click)="abierto = false">
-      <a routerLink="/citas" routerLinkActive="active"
-        ><span class="nav-symbol">▦</span> Agenda de citas</a
-      >
-      <a routerLink="/pacientes" routerLinkActive="active"
-        ><span class="nav-symbol">♧</span> Pacientes</a
-      >
-      <a routerLink="/medicos" routerLinkActive="active"
-        ><span class="nav-symbol">✚</span> Médicos</a
-      >
-      <a routerLink="/especialidades" routerLinkActive="active"
-        ><span class="nav-symbol">◈</span> Especialidades</a
-      >
-      @if (auth.tieneRol('ADMIN', 'MEDICO')) {
-        <a routerLink="/atenciones" routerLinkActive="active"
-          ><span class="nav-symbol">▤</span> Atenciones</a
+      @for (item of items; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><span class="nav-symbol">{{ item.icon }}</span>{{ item.label }}</a
         >
       }
     </nav>
     <div class="sidebar-footer">
-      <div class="small mb-2">Sesión de {{ auth.perfil()?.rol }}</div>
+      <div class="sidebar-account">
+        <span class="avatar">{{ nombreUsuario.slice(0, 1).toUpperCase() }}</span>
+        <span class="sidebar-account-copy">{{ nombreUsuario }}<small>{{ auth.perfil()?.rol }}</small></span>
+      </div>
       <button class="btn btn-outline-light w-100" (click)="salir()">Cerrar sesión</button>
     </div>
   </aside>
@@ -35,16 +29,17 @@
           class="btn btn-outline-secondary mobile-toggle"
           (click)="abierto = !abierto"
           [attr.aria-expanded]="abierto"
-          aria-label="Abrir menú"
+          [attr.aria-label]="abierto ? 'Cerrar menú' : 'Abrir menú'"
         >
-          ☰</button
-        ><span class="topbar-label">Gestión de la clínica</span>
+          ☰</button>
+        <div class="topbar-greeting">
+          <strong>{{ saludo }}, {{ nombreUsuario }}</strong>
+          <span>Clínica San Gabriel · {{ auth.perfil()?.rol === 'PACIENTE' ? 'Portal de pacientes' : 'Gestión clínica' }}</span>
+        </div>
       </div>
       <div class="user-chip">
-        <span class="avatar">{{ auth.perfil()?.username?.slice(0, 1)?.toUpperCase() }}</span
-        ><span
-          >{{ auth.perfil()?.username }}<small>{{ auth.perfil()?.rol }}</small></span
-        >
+        <span class="role-badge">{{ auth.perfil()?.rol }}</span>
+        <button class="btn btn-sm btn-outline-primary topbar-logout" (click)="salir()">Salir</button>
       </div>
     </header>
     <main id="contenido" class="main-content"><router-outlet /></main>
