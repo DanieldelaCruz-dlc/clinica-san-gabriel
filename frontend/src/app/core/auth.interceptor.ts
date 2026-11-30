@@ -9,15 +9,15 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   const esApi = request.url.startsWith(`${environment.apiUrl}/`);
-  const esLogin = request.url === `${environment.apiUrl}/auth/login`;
+  const esAuthPublica = request.url.startsWith(`${environment.apiUrl}/auth/`);
   const token = auth.token();
   const peticion =
-    esApi && !esLogin && token
+    esApi && !esAuthPublica && token
       ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
       : request;
   return next(peticion).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (esApi && !esLogin && error.status === 401) {
+      if (esApi && !esAuthPublica && error.status === 401) {
         auth.limpiarSesion();
         void router.navigate(['/login'], { queryParams: { sesion: 'expirada' } });
       }

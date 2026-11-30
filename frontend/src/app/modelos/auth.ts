@@ -1,7 +1,30 @@
-export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO';
+export type Rol = 'ADMIN' | 'RECEPCION' | 'MEDICO' | 'PACIENTE';
 export interface LoginRequest {
   username: string;
   password: string;
+}
+export interface RegisterRequest {
+  tipoDocumento: string;
+  numeroDocumento: string;
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string;
+  correo: string;
+  telefono: string;
+  password: string;
+  terminos: boolean;
+  datosPersonales: boolean;
+}
+export interface RegisterResponse {
+  mensaje: string;
+  username: string;
+}
+export interface RecoveryCodeResponse {
+  mensaje: string;
+  debugCodigo?: string;
+}
+export interface AuthMessageResponse {
+  mensaje: string;
 }
 export interface LoginResponse {
   token: string;

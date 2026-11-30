@@ -1,12 +1,19 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Observable, finalize } from 'rxjs';
 import { AuthService } from '../../Servicios/auth.service';
 import { mensajeError, requerido, hoyLocal } from '../../shared/form-utils';
+import { RecoveryCodeResponse, RegisterRequest } from '../../modelos/auth';
 
 function contrasenasCoinciden(control: AbstractControl): ValidationErrors | null {
   return control.get('password')?.value === control.get('confirmarPassword')?.value
+    ? null
+    : { noCoinciden: true };
+}
+
+function nuevasContrasenasCoinciden(control: AbstractControl): ValidationErrors | null {
+  return control.get('nuevaPassword')?.value === control.get('confirmarPassword')?.value
     ? null
     : { noCoinciden: true };
 }
@@ -52,15 +59,32 @@ export class LoginComponent implements OnInit {
     dni: ['', [Validators.required, Validators.pattern(/^\d{8}$/)]],
     fechaNacimiento: ['', Validators.required],
   });
+  restablecerForm = this.fb.nonNullable.group(
+    {
+      codigo: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+      nuevaPassword: ['', [Validators.required, Validators.minLength(8)]],
+      confirmarPassword: ['', Validators.required],
+    },
+    { validators: nuevasContrasenasCoinciden },
+  );
 
   fechaMaxima = hoyLocal();
   vista: 'login' | 'registro' = 'login';
   recuperacionModo: '' | 'correo' | 'datos' = '';
+  recuperacionPaso: 'metodo' | 'solicitud' | 'codigo' = 'metodo';
   error = '';
   aviso = '';
   registroAviso = '';
+  registroError = '';
   recuperacionMensaje = '';
+  recuperacionError = '';
+  recuperacionExito = '';
+  identificadorRecuperacion = '';
+  codigoDemo = '';
   enviando = false;
+  registrando = false;
+  solicitandoCodigo = false;
+  restableciendo = false;
   visible = false;
   registroVisible = false;
   confirmarVisible = false;
@@ -151,15 +175,39 @@ export class LoginComponent implements OnInit {
 
   registrar(): void {
     this.registroForm.markAllAsTouched();
-    if (this.registroForm.invalid) return;
-    this.registroAviso =
-      'Tu solicitud de cuenta quedó preparada y está pendiente de aprobación. El registro en línea aún no está conectado; comunícate con la clínica para completar el proceso.';
-    this.mostrarLogin();
+    if (this.registroForm.invalid || this.registrando) return;
+    this.registrando = true;
+    this.registroError = '';
+    const form = this.registroForm.getRawValue();
+    const datos: RegisterRequest = {
+      tipoDocumento: form.tipoDocumento,
+      numeroDocumento: form.documento.trim(),
+      nombres: form.nombres.trim(),
+      apellidos: form.apellidos.trim(),
+      fechaNacimiento: form.fechaNacimiento,
+      correo: form.correo.trim(),
+      telefono: form.celular.trim(),
+      password: form.password,
+      terminos: form.terminos,
+      datosPersonales: form.datosPersonales,
+    };
+    this.auth
+      .register(datos)
+      .pipe(finalize(() => (this.registrando = false)))
+      .subscribe({
+        next: (respuesta) => {
+          this.registroAviso = respuesta.mensaje;
+          this.form.patchValue({ username: respuesta.username, password: '' });
+          this.mostrarLogin();
+        },
+        error: (error) => (this.registroError = mensajeError(error)),
+      });
   }
 
   mostrarRegistro(): void {
     this.error = '';
     this.registroAviso = '';
+    this.registroError = '';
     this.vista = 'registro';
   }
 
@@ -173,33 +221,95 @@ export class LoginComponent implements OnInit {
   abrirRecuperacion(): void {
     this.recuperacionAbierta = true;
     this.recuperacionModo = '';
+    this.recuperacionPaso = 'metodo';
     this.recuperacionMensaje = '';
+    this.recuperacionError = '';
+    this.recuperacionExito = '';
+    this.codigoDemo = '';
     this.correoRecuperacionForm.reset();
     this.datosRecuperacionForm.reset();
+    this.restablecerForm.reset();
   }
 
   cerrarRecuperacion(): void {
     this.recuperacionAbierta = false;
     this.recuperacionModo = '';
+    this.recuperacionPaso = 'metodo';
     this.recuperacionMensaje = '';
+    this.recuperacionError = '';
+    this.codigoDemo = '';
+    this.identificadorRecuperacion = '';
+    this.correoRecuperacionForm.reset();
+    this.datosRecuperacionForm.reset();
+    this.restablecerForm.reset();
   }
 
   seleccionarRecuperacion(modo: 'correo' | 'datos'): void {
     this.recuperacionModo = modo;
+    this.recuperacionPaso = 'solicitud';
     this.recuperacionMensaje = '';
+    this.recuperacionError = '';
   }
 
   solicitarRecuperacionCorreo(): void {
     this.correoRecuperacionForm.markAllAsTouched();
-    if (this.correoRecuperacionForm.invalid) return;
-    this.recuperacionMensaje =
-      'No se envió ninguna solicitud porque la recuperación aún no está conectada al servidor. Comunícate con soporte de la clínica para restablecer tu contraseña.';
+    if (this.correoRecuperacionForm.invalid || this.solicitandoCodigo) return;
+    const identificador = this.correoRecuperacionForm.controls.identificador.value.trim();
+    this.solicitarCodigo(this.auth.recoverByEmail(identificador), identificador);
   }
 
   solicitarRecuperacionDatos(): void {
     this.datosRecuperacionForm.markAllAsTouched();
-    if (this.datosRecuperacionForm.invalid) return;
-    this.recuperacionMensaje =
-      'No podemos validar identidad desde este formulario. Por seguridad, comunícate con soporte de TI de la clínica para recibir ayuda.';
+    if (this.datosRecuperacionForm.invalid || this.solicitandoCodigo) return;
+    const { dni, fechaNacimiento } = this.datosRecuperacionForm.getRawValue();
+    this.solicitarCodigo(this.auth.recoverByData(dni.trim(), fechaNacimiento), dni.trim());
+  }
+
+  restablecerContrasena(): void {
+    this.restablecerForm.markAllAsTouched();
+    if (this.restablecerForm.invalid || this.restableciendo) return;
+    this.restableciendo = true;
+    this.recuperacionError = '';
+    const { codigo, nuevaPassword } = this.restablecerForm.getRawValue();
+    this.auth
+      .resetPassword(this.identificadorRecuperacion, codigo.trim(), nuevaPassword)
+      .pipe(finalize(() => (this.restableciendo = false)))
+      .subscribe({
+        next: (respuesta) => {
+          if (this.recuperacionModo === 'datos') {
+            this.form.patchValue({ username: this.identificadorRecuperacion });
+          }
+          this.cerrarRecuperacion();
+          this.recuperacionExito = respuesta.mensaje;
+        },
+        error: (error) => (this.recuperacionError = mensajeError(error)),
+      });
+  }
+
+  volverARecuperacion(): void {
+    this.recuperacionPaso = 'solicitud';
+    this.codigoDemo = '';
+    this.recuperacionMensaje = '';
+    this.recuperacionError = '';
+    this.restablecerForm.reset();
+  }
+
+  private solicitarCodigo(
+    solicitud: Observable<RecoveryCodeResponse>,
+    identificador: string,
+  ): void {
+    this.solicitandoCodigo = true;
+    this.recuperacionError = '';
+    this.recuperacionMensaje = '';
+    solicitud.pipe(finalize(() => (this.solicitandoCodigo = false))).subscribe({
+      next: (respuesta) => {
+        this.identificadorRecuperacion = identificador;
+        this.recuperacionMensaje = respuesta.mensaje;
+        this.codigoDemo = respuesta.debugCodigo ?? '';
+        this.recuperacionPaso = 'codigo';
+        this.restablecerForm.reset();
+      },
+      error: (error) => (this.recuperacionError = mensajeError(error)),
+    });
   }
 }

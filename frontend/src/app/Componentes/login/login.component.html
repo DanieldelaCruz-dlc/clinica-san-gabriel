@@ -35,6 +35,7 @@
 
         @if (aviso) { <div class="notice notice-info" role="status">{{ aviso }}</div> }
         @if (registroAviso) { <div class="notice notice-success" role="status">{{ registroAviso }}</div> }
+        @if (recuperacionExito) { <div class="notice notice-success" role="status">{{ recuperacionExito }}</div> }
         @if (error) { <div class="notice notice-error" role="alert">{{ error }}</div> }
 
         <form [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
@@ -88,6 +89,7 @@
         </div>
 
         <form [formGroup]="registroForm" (ngSubmit)="registrar()" novalidate>
+          @if (registroError) { <div class="notice notice-error" role="alert">{{ registroError }}</div> }
           <div class="register-grid">
             <div class="register-field">
               <label class="field-label" for="tipoDocumento">Tipo de documento</label>
@@ -186,7 +188,9 @@
               <span>Autorizo el <button class="legal-link" type="button" (click)="abrirLegal('datosPersonales')">Tratamiento de Datos Personales</button></span>
             </div>
           </div>
-          <button class="primary-button" type="submit" [disabled]="registroForm.invalid">Registrarme</button>
+          <button class="primary-button" type="submit" [disabled]="registroForm.invalid || registrando">
+            {{ registrando ? 'Registrando...' : 'Registrarme' }}
+          </button>
         </form>
         <div class="signin-prompt">
           <span>¿Ya tienes una cuenta?</span>
@@ -226,7 +230,7 @@
         <h2 id="recovery-title">Recuperar Contraseña</h2>
         <p class="dialog-subtitle">Seleccione una opción para restablecer su contraseña:</p>
 
-        @if (!recuperacionModo) {
+        @if (recuperacionPaso === 'metodo') {
           <button class="recovery-option" type="button" (click)="seleccionarRecuperacion('correo')">
             <span class="option-icon">✉</span><span><strong>Por correo electrónico registrado</strong><small>Se enviará un código a su correo</small></span><b>›</b>
           </button>
@@ -235,22 +239,20 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 10.8-4.9M15 17l2 2 4-4" /></svg>
             </span><span><strong>Por datos registrados</strong><small>Validaremos sus datos personales</small></span><b>›</b>
           </button>
-        } @else if (recuperacionModo === 'correo') {
-          <button class="back-link" type="button" (click)="recuperacionModo = ''">‹ Volver a opciones</button>
-          @if (recuperacionMensaje) {
-            <div class="notice notice-info" role="status">{{ recuperacionMensaje }}</div>
-          } @else {
-            <p class="recovery-copy">Escribe el correo o usuario asociado a tu cuenta. Este formulario es informativo y no envía datos al servidor.</p>
-            <form [formGroup]="correoRecuperacionForm" (ngSubmit)="solicitarRecuperacionCorreo()" novalidate>
-              <label class="field-label" for="correoRecuperacion">Correo o usuario</label>
-              <div class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><input id="correoRecuperacion" formControlName="identificador" placeholder="Tu correo o usuario" /></div>
-              @if (correoRecuperacionForm.controls.identificador.invalid && correoRecuperacionForm.controls.identificador.touched) { <small class="field-error">Ingresa tu correo o usuario.</small> }
-              <button class="primary-button" type="submit">Continuar</button>
-            </form>
-          }
-        } @else {
-          <button class="back-link" type="button" (click)="recuperacionModo = ''">‹ Volver a opciones</button>
-          <p class="recovery-copy">Completa tus datos para recibir orientación. La clínica no dispone de verificación automática de identidad en este formulario.</p>
+        } @else if (recuperacionPaso === 'solicitud' && recuperacionModo === 'correo') {
+          <button class="back-link" type="button" (click)="recuperacionPaso = 'metodo'; recuperacionModo = ''">‹ Volver a opciones</button>
+          <p class="recovery-copy">Ingresa el correo registrado o tu usuario para recibir un código de verificación.</p>
+          @if (recuperacionError) { <div class="notice notice-error" role="alert">{{ recuperacionError }}</div> }
+          <form [formGroup]="correoRecuperacionForm" (ngSubmit)="solicitarRecuperacionCorreo()" novalidate>
+            <label class="field-label" for="correoRecuperacion">Correo o usuario</label>
+            <div class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><input id="correoRecuperacion" formControlName="identificador" autocomplete="username" placeholder="Tu correo o usuario" /></div>
+            @if (correoRecuperacionForm.controls.identificador.invalid && correoRecuperacionForm.controls.identificador.touched) { <small class="field-error">Ingresa tu correo o usuario.</small> }
+            <button class="primary-button" type="submit" [disabled]="solicitandoCodigo">{{ solicitandoCodigo ? 'Solicitando código...' : 'Continuar' }}</button>
+          </form>
+        } @else if (recuperacionPaso === 'solicitud' && recuperacionModo === 'datos') {
+          <button class="back-link" type="button" (click)="recuperacionPaso = 'metodo'; recuperacionModo = ''">‹ Volver a opciones</button>
+          <p class="recovery-copy">Validaremos tu documento y fecha de nacimiento para enviarte un código al correo registrado.</p>
+          @if (recuperacionError) { <div class="notice notice-error" role="alert">{{ recuperacionError }}</div> }
           <form [formGroup]="datosRecuperacionForm" (ngSubmit)="solicitarRecuperacionDatos()" novalidate>
             <label class="field-label" for="dniRecuperacion">DNI</label>
             <div class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8" cy="11" r="2" /><path d="M5.5 16a3 3 0 0 1 5 0m3-5h4" /></svg><input id="dniRecuperacion" formControlName="dni" inputmode="numeric" placeholder="8 dígitos" /></div>
@@ -258,8 +260,24 @@
             <label class="field-label recovery-date-label" for="nacimientoRecuperacion">Fecha de nacimiento</label>
             <div class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg><input id="nacimientoRecuperacion" type="date" formControlName="fechaNacimiento" [max]="fechaMaxima" /></div>
             @if (datosRecuperacionForm.controls.fechaNacimiento.invalid && datosRecuperacionForm.controls.fechaNacimiento.touched) { <small class="field-error">Selecciona tu fecha de nacimiento.</small> }
-            @if (recuperacionMensaje) { <div class="notice notice-info" role="status">{{ recuperacionMensaje }}</div> }
-            <button class="primary-button" type="submit">Continuar</button>
+            <button class="primary-button" type="submit" [disabled]="solicitandoCodigo">{{ solicitandoCodigo ? 'Validando datos...' : 'Continuar' }}</button>
+          </form>
+        } @else {
+          <button class="back-link" type="button" (click)="volverARecuperacion()">‹ Cambiar método</button>
+          @if (recuperacionMensaje) { <div class="notice notice-info" role="status">{{ recuperacionMensaje }}</div> }
+          @if (codigoDemo) { <p class="demo-code">Código de prueba (solo desarrollo): <strong>{{ codigoDemo }}</strong></p> }
+          @if (recuperacionError) { <div class="notice notice-error" role="alert">{{ recuperacionError }}</div> }
+          <form [formGroup]="restablecerForm" (ngSubmit)="restablecerContrasena()" novalidate>
+            <label class="field-label" for="codigoRecuperacion">Código de verificación</label>
+            <div class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 10h10M7 14h10M7 18h4" /></svg><input id="codigoRecuperacion" formControlName="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 dígitos" /></div>
+            @if (restablecerForm.controls.codigo.invalid && restablecerForm.controls.codigo.touched) { <small class="field-error">Ingresa el código de 6 dígitos.</small> }
+            <label class="field-label recovery-date-label" for="nuevaPassword">Nueva Contraseña</label>
+            <div class="input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg><input id="nuevaPassword" type="password" formControlName="nuevaPassword" autocomplete="new-password" placeholder="Mínimo 8 caracteres" /></div>
+            @if (restablecerForm.controls.nuevaPassword.invalid && restablecerForm.controls.nuevaPassword.touched) { <small class="field-error">Usa al menos 8 caracteres.</small> }
+            <label class="field-label recovery-date-label" for="confirmarNuevaPassword">Confirmar Contraseña</label>
+            <div class="input-shell" [class.invalid]="restablecerForm.hasError('noCoinciden') && restablecerForm.controls.confirmarPassword.touched"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg><input id="confirmarNuevaPassword" type="password" formControlName="confirmarPassword" autocomplete="new-password" placeholder="Repite tu contraseña" /></div>
+            @if (restablecerForm.hasError('noCoinciden') && restablecerForm.controls.confirmarPassword.touched) { <small class="field-error">Las contraseñas no coinciden.</small> }
+            <button class="primary-button" type="submit" [disabled]="restablecerForm.invalid || restableciendo">{{ restableciendo ? 'Actualizando...' : 'Guardar nueva contraseña' }}</button>
           </form>
         }
       </section>

@@ -2,7 +2,16 @@ import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { LoginRequest, LoginResponse, Perfil, Rol } from '../modelos/auth';
+import {
+  AuthMessageResponse,
+  LoginRequest,
+  LoginResponse,
+  Perfil,
+  RecoveryCodeResponse,
+  RegisterRequest,
+  RegisterResponse,
+  Rol,
+} from '../modelos/auth';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -33,6 +42,28 @@ export class AuthService {
         this.limpiarSesion();
         return throwError(() => error);
       }),
+    );
+  }
+  register(datos: RegisterRequest): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${environment.apiUrl}/auth/register`, datos);
+  }
+  recoverByEmail(correo: string): Observable<RecoveryCodeResponse> {
+    return this.http.post<RecoveryCodeResponse>(`${environment.apiUrl}/auth/recover/email`, { correo });
+  }
+  recoverByData(numeroDocumento: string, fechaNacimiento: string): Observable<RecoveryCodeResponse> {
+    return this.http.post<RecoveryCodeResponse>(
+      `${environment.apiUrl}/auth/recover/verify-data`,
+      { numeroDocumento, fechaNacimiento },
+    );
+  }
+  resetPassword(
+    identificador: string,
+    codigo: string,
+    nuevaPassword: string,
+  ): Observable<AuthMessageResponse> {
+    return this.http.post<AuthMessageResponse>(
+      `${environment.apiUrl}/auth/recover/reset-password`,
+      { identificador, codigo, nuevaPassword },
     );
   }
   asegurarSesion(): Observable<boolean> {
